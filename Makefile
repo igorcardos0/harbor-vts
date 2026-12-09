@@ -5,7 +5,7 @@ COMPOSE := docker compose -f infra/docker-compose.yml $(if $(wildcard .env),--en
 
 .DEFAULT_GOAL := help
 
-.PHONY: help up down logs ps migrate seed api alerts web openapi perf processor reprocess-dlq sim live lint test test-py test-web
+.PHONY: help up down logs ps migrate seed api alerts web sim-busy openapi perf processor reprocess-dlq sim live lint test test-py test-web
 
 help: ## List available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "} {printf "  %-10s %s\n", $$1, $$2}'
@@ -54,8 +54,13 @@ processor: ## Run the processor (ais.raw.v1 -> PostgreSQL); needs `make up` and 
 reprocess-dlq: ## Re-publish dead-lettered messages (ARGS="--error-type X --dry-run")
 	KAFKA_BOOTSTRAP=localhost:9094 uv run python services/processor/scripts/reprocess_dlq.py $(ARGS)
 
-sim: ## Run the AIS simulator against the local Kafka (needs `make up`)
-	KAFKA_BOOTSTRAP=localhost:9094 uv run python -m harbor_ingestor
+SIM_VESSELS ?= 40
+
+sim: ## Run the AIS simulator, calm traffic: 40 vessels, about 1 collision alert per minute (needs `make up`)
+	KAFKA_BOOTSTRAP=localhost:9094 SIM_VESSELS=$(SIM_VESSELS) uv run python -m harbor_ingestor
+
+sim-busy: ## Simulator with 300 vessels: a dense map (and a flood of alerts); for visuals and load
+	KAFKA_BOOTSTRAP=localhost:9094 SIM_VESSELS=300 uv run python -m harbor_ingestor
 
 live: ## Ingest REAL traffic (Digitraffic, Gulf of Finland) into the local Kafka
 	KAFKA_BOOTSTRAP=localhost:9094 AIS_SOURCE=digitraffic uv run python -m harbor_ingestor
