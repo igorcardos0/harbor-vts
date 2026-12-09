@@ -1,0 +1,16 @@
+# Static front end served by Caddy, which also proxies /api and /ws to the API (same origin, as in dev).
+# Build from the repo root: docker build -f infra/Dockerfile.web -t harbor-web .
+FROM node:22-slim AS build
+RUN corepack enable
+WORKDIR /app
+COPY apps/web/package.json apps/web/pnpm-lock.yaml apps/web/pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile
+COPY apps/web ./
+ARG VITE_DEMO_ROLES=
+ENV VITE_DEMO_ROLES=$VITE_DEMO_ROLES
+RUN pnpm exec vite build
+
+FROM caddy:2-alpine
+COPY infra/caddy/Caddyfile /etc/caddy/Caddyfile
+COPY --from=build /app/dist /srv
+USER nobody

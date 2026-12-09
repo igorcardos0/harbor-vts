@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -33,9 +34,13 @@ ZONES_FILE = Path(__file__).resolve().parents[4] / "infra" / "seeds" / "zones-sa
 log = get_logger(__name__)
 
 
-async def seed_users(engine: AsyncEngine, password: str = DEV_PASSWORD) -> None:
+async def seed_users(
+    engine: AsyncEngine,
+    password: str = DEV_PASSWORD,
+    users: tuple[tuple[str, str], ...] = USERS,
+) -> None:
     async with engine.begin() as conn:
-        for email, role in USERS:
+        for email, role in users:
             await conn.execute(
                 text(
                     """INSERT INTO users (email, password_hash, role) VALUES (:e, :h, :r)
@@ -66,16 +71,27 @@ async def seed_zones(engine: AsyncEngine, geojson: dict[str, Any] | None = None)
     return created
 
 
+def users_from_env(roles: str | None) -> tuple[tuple[str, str], ...]:
+    """Limit the seeded accounts to the given roles (comma separated). Empty or None means all.
+
+    A public demo seeds only `viewer`: nobody should get admin with a published password.
+    """
+    wanted = {r.strip() for r in (roles or "").split(",") if r.strip()}
+    return tuple(u for u in USERS if not wanted or u[1] in wanted)
+
+
 async def amain() -> int:
     settings = Settings()
     configure_logging("seed", settings.log_level)
     engine = make_engine(settings.database_url)
     try:
-        await seed_users(engine)
+        users = users_from_env(os.environ.get("SEED_ROLES"))
+        password = os.environ.get("SEED_PASSWORD") or DEV_PASSWORD
+        await seed_users(engine, password, users)
         zones = await seed_zones(engine)
     finally:
         await engine.dispose()
-    log.info("seed_done", users=len(USERS), zones_created=zones, password=DEV_PASSWORD)
+    log.info("seed_done", users=len(users), zones_created=zones)
     return 0
 
 

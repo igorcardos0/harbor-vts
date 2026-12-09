@@ -1,0 +1,17 @@
+# SITE_ADDRESS=:80 for local runs; set it to a domain name and Caddy gets a certificate by itself.
+{$SITE_ADDRESS::80} {
+	encode zstd gzip
+
+	handle_path /api/* {
+		reverse_proxy {$API_UPSTREAM:api:8000}
+	}
+	handle /ws/* {
+		reverse_proxy {$API_UPSTREAM:api:8000}
+	}
+
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}
