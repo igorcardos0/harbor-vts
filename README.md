@@ -5,7 +5,7 @@ Ingests AIS data, processes it through Kafka, stores it in PostgreSQL/PostGIS an
 
 > 🚧 Em construção. Veja o progresso em [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
-**Live demo:** https://167-233-36-74.sslip.io (read-only account: `viewer@harbor.local`, password `harbor-demo`). Simulated traffic of the Port of Santos.
+**Live demo:** https://harbor-vts.vercel.app (click **Continue as guest**, no account needed; read-only, two-hour session). Simulated traffic of the Port of Santos. The front end runs on Vercel; the API and the WebSocket run on a VPS behind Caddy (HTTPS).
 
 ![Harbor VTS: live map with collision alerts, vessel panel and playback](docs/img/harbor-vts-demo.gif)
 
