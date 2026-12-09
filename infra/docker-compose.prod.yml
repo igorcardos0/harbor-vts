@@ -120,6 +120,7 @@ services:
       dockerfile: infra/Dockerfile.web
       args:
         VITE_DEMO_ROLES: ${SEED_ROLES:-viewer}
+        VITE_DEMO_PASSWORD: ${SEED_PASSWORD}
     restart: unless-stopped
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:-:80}

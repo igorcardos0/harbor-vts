@@ -11,6 +11,8 @@ const ALL_DEMO = [
 ];
 
 // A public build lists only the accounts the server seeds (VITE_DEMO_ROLES=viewer).
+// The password shown for the demo accounts; public builds set VITE_DEMO_PASSWORD to the seeded one.
+const DEMO_PASSWORD = String(import.meta.env.VITE_DEMO_PASSWORD ?? "harbor-dev");
 const ROLES = String(import.meta.env.VITE_DEMO_ROLES ?? "")
   .split(",")
   .map((r) => r.trim().toLowerCase())
@@ -113,7 +115,7 @@ export function LoginPage() {
 
         <div className="border-t border-line pt-4 text-xs text-muted">
           <p className="mb-2">
-            Demo accounts (password <code className="text-ink">harbor-dev</code>):
+            Demo accounts (password <code className="text-ink">{DEMO_PASSWORD}</code>):
           </p>
           <ul className="space-y-1">
             {DEMO.map((d) => (
@@ -122,7 +124,7 @@ export function LoginPage() {
                   type="button"
                   onClick={() => {
                     setEmail(d.email);
-                    setPassword("harbor-dev");
+                    setPassword(DEMO_PASSWORD);
                   }}
                   className="text-left hover:text-ink"
                 >

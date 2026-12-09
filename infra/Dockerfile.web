@@ -8,6 +8,8 @@ RUN pnpm install --frozen-lockfile
 COPY apps/web ./
 ARG VITE_DEMO_ROLES=
 ENV VITE_DEMO_ROLES=$VITE_DEMO_ROLES
+ARG VITE_DEMO_PASSWORD=harbor-dev
+ENV VITE_DEMO_PASSWORD=$VITE_DEMO_PASSWORD
 RUN pnpm exec vite build
 
 FROM caddy:2-alpine
