@@ -65,6 +65,8 @@ Para cada par de navios em movimento (SOG > 0,5 nó) a menos de 6 NM um do outro
 
 Para não comparar todo mundo com todo mundo (O(n²)), filtre os pares candidatos por proximidade com um índice espacial (grid de células ou consulta PostGIS `ST_DWithin`).
 
+**Exceção — águas confinadas.** Dentro de canal, fundeadouro ou berço dois navios passam perto por obrigação (manobra, fila de atracação). Se os dois estão em zonas desses tipos, o CPA não gera alerta; velocidade e perda de sinal continuam valendo. Sem isso, um porto movimentado vira ruído constante.
+
 ### Perda de sinal
 Navio com SOG > 1 nó cuja última posição tem mais de 3 min (Classe A) → alerta "AIS lost".
 

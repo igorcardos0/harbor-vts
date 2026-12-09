@@ -50,7 +50,7 @@ class Settings(BaseSettings):
 
     # Simulator
     # At least 4: the forced scenarios (collision pair, speeder, lost signal) are always present.
-    sim_vessels: int = Field(default=300, ge=4, le=5000)
+    sim_vessels: int = Field(default=40, ge=4, le=5000)
     sim_seed: int = 42
     # Virtual start time. Unset = now. Fix it for reproducible event_ids (tests, E2E).
     sim_start: AwareDatetime | None = None

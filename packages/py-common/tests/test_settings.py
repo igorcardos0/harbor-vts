@@ -30,7 +30,7 @@ def test_defaults_use_the_simulator_and_the_santos_bbox() -> None:
     assert settings.ais_source == "simulator"
     assert settings.ais_bbox is None  # unset: the source decides
     assert settings.bbox == (-24.10, -46.45, -23.85, -46.20)
-    assert settings.sim_vessels == 300
+    assert settings.sim_vessels == 40
     assert settings.sim_seed == 42
     assert settings.validate_contracts is True
 

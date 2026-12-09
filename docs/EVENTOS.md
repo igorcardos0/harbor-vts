@@ -61,13 +61,15 @@ Campos indisponíveis vêm como `null` (nunca 511, 102.3 ou 360).
   "alert_id": "uuid", "dedup_key": "cpa:710000123:710000456",
   "type": "collision_risk",
   "severity": "high",
-  "state": "open",
+  "state": "open", "change": "opened",
   "mmsi": 710000123, "other_mmsi": 710000456, "zone_id": null,
   "data": { "cpa_nm": 0.18, "tcpa_min": 4.2 },
   "opened_at": "...", "updated_at": "..."
 }
 ```
 `type`: `zone_entry` | `zone_exit` | `speed_limit` | `collision_risk` | `ais_lost`
+
+`state`: `open` | `closed`. `change`: `opened` | `updated` | `closed` (o que aconteceu neste evento). A chave Kafka é a `dedup_key`, então todas as mudanças de um alerta ficam na mesma partição, em ordem. O `acknowledged` não vai no evento: é estado do operador, só existe no banco.
 `state`: `open` | `acknowledged` | `closed`
 
 ## Idempotência

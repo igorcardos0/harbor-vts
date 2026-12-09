@@ -57,14 +57,14 @@ Checklist dos marcos do projeto. Cada item vira um commit; ao fechar um marco o 
 - [ ] **GIF do mapa ao vivo no README** (por enquanto o README usa uma captura de tela, `docs/img/console.jpg`; o GIF entra quando o M5 trouxer os alertas na tela)
 
 ## M5 — Alertas e zonas
-- [ ] Serviço `alert-engine` (estado em memória por navio + grid espacial para pares candidatos)
-- [ ] Regras: entrada/saída de zona, velocidade (2 leituras), CPA/TCPA, perda de sinal
-- [ ] Deduplicação, atualização e fechamento automático
-- [ ] Publicação em `alert.v1` + gravação em `alerts`
-- [ ] Front: lista de alertas, toast, linha de CPA no mapa, botão de reconhecer (operator+)
-- [ ] Front admin: desenhar e editar zonas com terra-draw
-- [ ] Seeds das zonas de Santos
-- [ ] Testes do `docs/TESTES.md` › Alert engine
+- [x] Serviço `alert-engine` (estado em memória por navio + grid espacial para pares candidatos)
+- [x] Regras: entrada/saída de zona, velocidade (2 leituras), CPA/TCPA, perda de sinal
+- [x] Deduplicação, atualização e fechamento automático
+- [x] Publicação em `alert.v1` + gravação em `alerts`
+- [x] Front: lista de alertas, toast, linha de CPA no mapa, botão de reconhecer (operator+)
+- [x] Front admin: desenhar e editar zonas com terra-draw
+- [x] Seeds das zonas de Santos
+- [x] Testes do `docs/TESTES.md` › Alert engine
 
 ## M6 — Playback
 - [ ] Endpoint `/playback` com `date_bin` + `DISTINCT ON`

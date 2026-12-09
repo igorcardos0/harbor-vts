@@ -20,12 +20,12 @@
 - [x] Reiniciar o processor no meio do lote → nenhum dado perdido ou duplicado.
 
 ### Alert engine
-- [ ] Dois navios em rumo de colisão (cenário fixo) → alerta `collision_risk` com o CPA/TCPA esperado (tolerância de ±2%).
-- [ ] Navios paralelos (`|dv| ≈ 0`) → sem alerta.
-- [ ] Navios se afastando (TCPA < 0) → sem alerta.
-- [ ] Mesmo par detectado 10× → 1 alerta aberto, atualizado.
-- [ ] Condição some por 2 min → alerta fecha.
-- [ ] Velocidade acima do limite só em 1 leitura → sem alerta; em 2 seguidas → alerta.
+- [x] Dois navios em rumo de colisão (cenário fixo) → alerta `collision_risk` com o CPA/TCPA esperado (tolerância de ±2%).
+- [x] Navios paralelos (`|dv| ≈ 0`) → sem alerta.
+- [x] Navios se afastando (TCPA < 0) → sem alerta.
+- [x] Mesmo par detectado 10× → 1 alerta aberto, atualizado.
+- [x] Condição some por 2 min → alerta fecha.
+- [x] Velocidade acima do limite só em 1 leitura → sem alerta; em 2 seguidas → alerta.
 
 ### API
 - [x] Toda rota sem token → 401; com perfil abaixo do exigido → 403.

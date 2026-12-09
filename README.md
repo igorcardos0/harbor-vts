@@ -39,7 +39,7 @@ Python 3.12 · FastAPI · asyncio · aiokafka · Kafka · PostgreSQL 16 + PostGI
 
 Requirements: Docker with Compose, [uv](https://docs.astral.sh/uv/), Node 22+ and pnpm.
 
-Current state (milestone M4): AIS source → Kafka → processor → PostgreSQL/PostGIS → REST + WebSocket API → live map in the browser. Alerts and playback come next.
+Current state (milestone M5): AIS source → Kafka → processor → PostgreSQL/PostGIS → REST + WebSocket API → live map in the browser, plus the alert engine (collision risk by CPA/TCPA, restricted zones, speed limit, AIS lost), an alerts panel with toasts and CPA lines on the map, acknowledge for operators and zone drawing for admins. Playback comes next.
 
 ![Operator console: live vessels around the Port of Santos](docs/img/console.jpg)
 
@@ -49,8 +49,10 @@ uv sync --all-packages   # Python workspace
 make up                  # Kafka (KRaft), topics, PostGIS, kafka-ui at http://localhost:8080
 make migrate             # create the database schema (Alembic)
 make seed                # dev users (admin/operator/viewer @harbor.local, password harbor-dev) + Santos zones
-make sim                 # simulated Santos traffic -> topic ais.raw.v1 (Ctrl+C to stop)
+make sim                 # simulated Santos traffic, 40 vessels -> topic ais.raw.v1 (Ctrl+C to stop)
+make sim-busy            # same with 300 vessels: dense map, many alerts
 make processor           # in another terminal: ais.raw.v1 -> PostgreSQL + vessel.position/static topics
+make alerts              # in another terminal: vessel.position.v1 -> alerts table + alert.v1 topic
 make api                 # in another terminal: http://localhost:8000 (interactive docs at /docs)
 make web                 # in another terminal: http://localhost:5173 (the map; sign in with a demo account)
 make lint
@@ -92,7 +94,7 @@ Why these choices: [`docs/adr/0004-fonte-ais.md`](docs/adr/0004-fonte-ais.md) an
 
 ### Simulator
 
-300 vessels by default (`SIM_VESSELS`, 4 to 5000), deterministic for a given `SIM_SEED`. Set `SIM_START=2026-12-09T12:00:00Z` to also fix the virtual clock, which makes every `event_id` reproducible. `SIM_SPEED=60` runs a minute of traffic per second.
+40 vessels by default (`SIM_VESSELS`, 4 to 5000; `make sim-busy` runs 300), deterministic for a given `SIM_SEED`. Set `SIM_START=2026-12-09T12:00:00Z` to also fix the virtual clock, which makes every `event_id` reproducible. `SIM_SPEED=60` runs a minute of traffic per second.
 
 Four forced scenarios are always present, for the alert engine and the E2E tests:
 
