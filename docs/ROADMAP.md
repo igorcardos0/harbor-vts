@@ -8,7 +8,7 @@ Checklist dos marcos do projeto. Cada item vira um commit; ao fechar um marco o 
 - [x] Repo clonado em `projetos/harbor-vts`, git configurado como `igorcardos0`
 - [x] Estrutura de pastas (ver `docs/ARQUITETURA.md`), `.gitignore`, `.editorconfig`, `.env.example`
 - [x] Workspace `uv` (raiz + `packages/py-common`) e `pnpm` em `apps/web`
-- [ ] `infra/docker-compose.yml` com Kafka (KRaft), kafka-init (tópicos), PostGIS e kafka-ui — escrito e validado com `docker compose config`; **falta subir de verdade** (`make up`) e conferir os 5 tópicos no kafka-ui
+- [x] `infra/docker-compose.yml` com Kafka (KRaft), kafka-init (tópicos), PostGIS e kafka-ui
 - [x] `Makefile` com `up`, `down`, `logs`, `lint`, `test`
 - [x] CI com lint vazio passando — YAML validado e os mesmos comandos passam localmente; a primeira execução no GitHub acontece no push
 - [x] ADRs 0001–0003 copiados para `docs/adr`
