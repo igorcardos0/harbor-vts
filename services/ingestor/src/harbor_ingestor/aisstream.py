@@ -150,6 +150,7 @@ class AisStreamClient:
         url: str = DEFAULT_URL,
         backoff_base: float = 1.0,
         backoff_cap: float = 60.0,
+        open_timeout: float = 60.0,
         rng: random.Random | None = None,
         sleep: Callable[[float], Awaitable[object]] = asyncio.sleep,
     ) -> None:
@@ -159,6 +160,7 @@ class AisStreamClient:
         self._url = url
         self._backoff_base = backoff_base
         self._backoff_cap = backoff_cap
+        self._open_timeout = open_timeout
         self._rng = rng or random.Random()
         self._sleep = sleep
         self.connections = 0
@@ -171,7 +173,10 @@ class AisStreamClient:
         while not self._stop.is_set():
             received_any = False
             try:
-                async with connect(self._url, open_timeout=10) as ws:
+                opened = await self._open()
+                if opened is None:  # stop was requested while still connecting
+                    break
+                async with opened as ws:
                     self.connections += 1
                     log.info("aisstream_connected", url=self._url, connection=self.connections)
                     closer = asyncio.create_task(self._close_on_stop(ws))
@@ -200,6 +205,23 @@ class AisStreamClient:
             )
             log.info("aisstream_reconnecting", in_seconds=round(delay, 2), attempt=attempt)
             await self._sleep_or_stop(delay)
+
+    async def _open(self) -> ClientConnection | None:
+        """Open the connection, giving up early if `stop` is set during the handshake.
+
+        The real service has been seen taking ~30 s to answer the handshake, so the timeout is
+        generous, and the wait must not block a shutdown.
+        """
+        opener = asyncio.ensure_future(connect(self._url, open_timeout=self._open_timeout))
+        stopper = asyncio.ensure_future(self._stop.wait())
+        try:
+            await asyncio.wait({opener, stopper}, return_when=asyncio.FIRST_COMPLETED)
+            if not opener.done():
+                opener.cancel()
+                return None
+            return opener.result()
+        finally:
+            stopper.cancel()
 
     async def _close_on_stop(self, ws: ClientConnection) -> None:
         await self._stop.wait()

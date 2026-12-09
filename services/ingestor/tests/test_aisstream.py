@@ -371,3 +371,27 @@ async def test_setting_stop_closes_the_connection_promptly() -> None:
         await asyncio.sleep(0.2)
         stop.set()
         await asyncio.wait_for(task, timeout=2)
+
+
+async def test_setting_stop_interrupts_a_handshake_that_never_completes() -> None:
+    async def silent(_reader: asyncio.StreamReader, _writer: asyncio.StreamWriter) -> None:
+        await asyncio.sleep(30)  # accepts the TCP connection, never answers the handshake
+
+    server = await asyncio.start_server(silent, "127.0.0.1", 0)
+    port = server.sockets[0].getsockname()[1]
+    stop = asyncio.Event()
+    client = AisStreamClient(
+        api_key=SecretStr("k"), bbox=BBOX, stop=stop, url=f"ws://127.0.0.1:{port}", open_timeout=60
+    )
+
+    async def drain() -> None:
+        async for _ in client.messages():
+            pass
+
+    task = asyncio.create_task(drain())
+    await asyncio.sleep(0.3)
+    stop.set()
+    try:
+        await asyncio.wait_for(task, timeout=2)  # far below the 60 s handshake timeout
+    finally:
+        server.close()
