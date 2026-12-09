@@ -19,8 +19,8 @@ jobs:
       - run: uv sync --all-packages --locked
       - run: uv run ruff check .
       - run: uv run ruff format --check .
-      - run: uv run mypy packages/py-common/src services/ingestor/src services/processor/src apps/api/src
-      - run: uv run pytest packages/py-common services/ingestor services/processor apps/api
+      - run: uv run mypy packages/py-common/src services/ingestor/src services/processor/src services/alert-engine/src apps/api/src
+      - run: uv run pytest packages/py-common services/ingestor services/processor services/alert-engine apps/api
 
   web:
     runs-on: ubuntu-latest

@@ -21,7 +21,7 @@ package = false
 
 [tool.uv.workspace]
 # Add apps/api and services/* here as they are created.
-members = ["packages/py-common", "apps/api", "services/ingestor", "services/processor"]
+members = ["packages/py-common", "apps/api", "services/ingestor", "services/processor", "services/alert-engine"]
 
 [tool.ruff]
 line-length = 100
@@ -35,7 +35,7 @@ select = ["E", "F", "I", "UP", "B", "ASYNC"]
 extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Security"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["harbor_common", "harbor_ingestor", "harbor_api", "harbor_processor"]
+known-first-party = ["harbor_common", "harbor_ingestor", "harbor_api", "harbor_processor", "harbor_alerts"]
 
 [tool.mypy]
 python_version = "3.12"
@@ -43,7 +43,7 @@ strict = true
 
 [[tool.mypy.overrides]]
 # aiokafka and asyncpg ship no type information.
-module = ["aiokafka", "aiokafka.*", "asyncpg", "asyncpg.*"]
+module = ["aiokafka", "aiokafka.*", "asyncpg", "asyncpg.*", "shapely", "shapely.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
