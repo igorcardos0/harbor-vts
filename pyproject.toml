@@ -11,6 +11,7 @@ dev = [
   "pytest>=8.3",
   "pytest-asyncio>=0.24",
   "ruff>=0.8",
+  "types-jsonschema>=4.23",
 ]
 
 [tool.uv]
@@ -29,6 +30,9 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "ASYNC"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["harbor_common", "harbor_ingestor"]
 
 [tool.mypy]
 python_version = "3.12"
