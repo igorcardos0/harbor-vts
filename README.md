@@ -5,6 +5,8 @@ Ingests AIS data, processes it through Kafka, stores it in PostgreSQL/PostGIS an
 
 > 🚧 Em construção. Veja o progresso em [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
+**Live demo:** https://167-233-36-74.sslip.io (read-only account: `viewer@harbor.local`, password `harbor-demo`). Simulated traffic of the Port of Santos.
+
 ![Harbor VTS: live map with collision alerts, vessel panel and playback](docs/img/harbor-vts-demo.gif)
 
 Live map with the simulated traffic of the Port of Santos, a collision alert, the vessel panel and the playback of the last minutes.

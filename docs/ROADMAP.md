@@ -81,8 +81,8 @@ Checklist dos marcos do projeto. Cada item vira um commit; ao fechar um marco o 
 
 ## M8 — Deploy e acabamento
 - [x] Dockerfiles de produção (multi-stage, usuário não-root) e `make prod-up` (`infra/docker-compose.prod.yml`, testado localmente)
-- [ ] Deploy do back numa VPS com Compose + Caddy (HTTPS) em modo simulador
-- [ ] Deploy do web na Vercel
+- [x] Deploy numa VPS (Hetzner) com Compose + Caddy (HTTPS via sslip.io) em modo simulador; o Caddy serve o front e repassa `/api` e `/ws` (o WebSocket não passa pelas reescritas da Vercel, então o front não foi para a Vercel)
+- [x] Deploy do web na Vercel: descartado, o front sai do mesmo Caddy (mesma origem, sem CORS)
 - [ ] README final: GIF, diagrama, como rodar, decisões, números, link da demo e usuário de teste (viewer)
 - [ ] Projeto fixado no perfil do GitHub
 
