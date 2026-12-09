@@ -41,6 +41,7 @@ STATIC_INTERVAL_MS = 360_000
 # The first static message of each vessel goes out right at the start, so a map opened a few
 # seconds after launch already shows names and sizes (not only after up to 6 minutes).
 STATIC_FIRST_MS = 5_000
+LANE_FADE_M = 800.0
 
 GPS_SIGMA_M = 5.0
 STEP_MS = 5_000  # integration step cap while sailing
@@ -79,6 +80,9 @@ class _Vessel:
     start_status: int = STATUS_ANCHORED
     end_status: int = STATUS_MOORED
     silent_window_ms: tuple[int, int] | None = None
+    # Lateral offset to starboard of the direction of travel, in metres: ships keep to the right,
+    # so opposing traffic does not run down the very same line (COLREG rule 9/10 in spirit).
+    lane_offset_m: float = 0.0
     # mutable state
     s: float = 0.0
     direction: int = 1
@@ -155,6 +159,13 @@ class _Vessel:
         if self.stationary:
             return lat, lon, self.last_cog, 0.0, self.dwell_status
         self.last_cog = bearing if self.direction > 0 else (bearing + 180.0) % 360.0
+        if self.lane_offset_m:
+            # Fade the offset out near both ends of the route, so berths and anchorages stay put.
+            fade = min(1.0, self.s / LANE_FADE_M, (self.route.length_m - self.s) / LANE_FADE_M)
+            if fade > 0:
+                lat, lon = destination(
+                    lat, lon, (self.last_cog + 90.0) % 360.0, self.lane_offset_m * fade
+                )
         return lat, lon, self.last_cog, self.speed_ms() / KNOT_MS, STATUS_UNDERWAY
 
     def report_interval_ms(self) -> int:
@@ -447,11 +458,14 @@ class Simulator:
             return vessel
 
         if profile == "coastal":
-            lat = rng.uniform(-24.085, -24.045)
-            route = santos.route_coastal(lat)
+            # A coastal lane with traffic separation: every ship keeps to the starboard side of
+            # the centre line, so eastbound and westbound ships (they turn back at the ends of
+            # the route) always use different sides, at least ~0.6 NM apart.
+            route = santos.route_coastal(santos.COASTAL_LAT + rng.uniform(-0.0005, 0.0005))
             vessel = _Vessel(route=route, **common)
             vessel.s = rng.uniform(0, route.length_m)
             vessel.direction = rng.choice([1, -1])
+            vessel.lane_offset_m = rng.uniform(550.0, 1100.0)
             vessel.refresh_cog()
             return vessel
 
@@ -485,6 +499,7 @@ class Simulator:
         else:  # somewhere along the route
             vessel.s = rng.uniform(0, route.length_m)
             vessel.direction = rng.choice([1, -1])
+        vessel.lane_offset_m = rng.uniform(30.0, 120.0)  # the channel is narrow
         vessel.refresh_cog()
         return vessel
 

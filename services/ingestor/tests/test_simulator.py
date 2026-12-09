@@ -112,7 +112,7 @@ def test_golden_event_ids_for_the_e2e_seed() -> None:
     assert digest == GOLDEN_DIGEST
 
 
-GOLDEN_DIGEST = "438439ba116b9a60e19cfcdf6c978425f6634f3782bb5acb6493d2661b8f2251"
+GOLDEN_DIGEST = "99f414d2f1bdd4fa1f172b56e0ba82f9428464700ee1460e43148ba701334bf7"
 
 
 # -- construction --------------------------------------------------------------------------
