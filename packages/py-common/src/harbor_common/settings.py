@@ -11,6 +11,10 @@ from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 # (south, west, north, east) in WGS84 degrees.
 BBox = tuple[float, float, float, float]
 
+SANTOS_BBOX: BBox = (-24.10, -46.45, -23.85, -46.20)
+# Digitraffic only covers Finnish waters, so Santos would filter everything out.
+HELSINKI_BBOX: BBox = (59.6, 23.0, 60.6, 28.0)  # Gulf of Finland
+
 
 def _parse_bbox(value: Any) -> Any:
     if isinstance(value, str):
@@ -28,15 +32,11 @@ class Settings(BaseSettings):
     kafka_bootstrap: str = "localhost:9094"
 
     # AIS source
-    ais_source: Literal["simulator", "aisstream"] = "simulator"
+    ais_source: Literal["simulator", "aisstream", "digitraffic"] = "simulator"
     aisstream_api_key: SecretStr = SecretStr("")
+    # Unset = the default area of the chosen source (see `bbox`).
     # NoDecode: pydantic-settings would otherwise try to parse the env value as JSON.
-    ais_bbox: Annotated[BBox, NoDecode, BeforeValidator(_parse_bbox)] = (
-        -24.10,
-        -46.45,
-        -23.85,
-        -46.20,
-    )
+    ais_bbox: Annotated[BBox | None, NoDecode, BeforeValidator(_parse_bbox)] = None
 
     # Simulator
     # At least 4: the forced scenarios (collision pair, speeder, lost signal) are always present.
@@ -51,9 +51,16 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     validate_contracts: bool = True
 
+    @property
+    def bbox(self) -> BBox:
+        """The area to ingest: AIS_BBOX if set, otherwise the default of the source."""
+        if self.ais_bbox is not None:
+            return self.ais_bbox
+        return HELSINKI_BBOX if self.ais_source == "digitraffic" else SANTOS_BBOX
+
     @model_validator(mode="after")
     def _check_bbox(self) -> Settings:
-        south, west, north, east = self.ais_bbox
+        south, west, north, east = self.bbox
         if not (-90 <= south < north <= 90 and -180 <= west < east <= 180):
             raise ValueError("AIS_BBOX must satisfy south < north and west < east, within WGS84")
         return self

@@ -43,9 +43,7 @@ async def amain() -> int:
 
     log.info("ingestor_started", bootstrap=settings.kafka_bootstrap, source=settings.ais_source)
     if settings.ais_source == "aisstream":
-        client = AisStreamClient(
-            api_key=settings.aisstream_api_key, bbox=settings.ais_bbox, stop=stop
-        )
+        client = AisStreamClient(api_key=settings.aisstream_api_key, bbox=settings.bbox, stop=stop)
         pump_task = run_live(client, producer)
     else:
         simulator = Simulator(
