@@ -119,7 +119,14 @@ class LiveHub:
         self._statics[item["mmsi"]] = item
 
     def ingest_alert(self, alert: Item) -> None:
-        """Alerts go out at once to every client, without waiting for the next flush."""
+        """Alerts go out at once to every client, without waiting for the next flush.
+
+        Only `opened` and `closed` are pushed. The engine republishes every open alert every 15 s
+        (`updated`) to keep the topic fresh: with a thousand open alerts that is ~70 frames per
+        second to each of 500 clients, for numbers the list already refreshes on its own.
+        """
+        if alert.get("change") == "updated":
+            return
         for client in self._clients:
             client.offer_alert(alert)
 

@@ -46,7 +46,7 @@ O cliente reenvia `subscribe` sempre que o mapa move (com debounce de 300 ms no 
 
 { "type": "static", "items": [ { "mmsi": 710000123, "name": "MSC EXAMPLE", "grp": "cargo", "len": 300 } ] }
 
-{ "type": "alert", "alert": { ...payload de alert.v1... } }
+{ "type": "alert", "alert": { ...payload de alert.v1... } }   // só change = opened | closed
 
 { "type": "pong" }
 ```

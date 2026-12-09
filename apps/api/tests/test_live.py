@@ -253,3 +253,14 @@ def test_alert_event_becomes_a_compact_wire_item() -> None:
         }
     )  # fmt: skip
     assert item["id"] == "x" and item["change"] == "opened" and "dedup_key" not in item
+
+
+def test_alert_updates_are_not_pushed_only_opened_and_closed() -> None:
+    hub = LiveHub()
+    client = Client()
+    hub.register(client)
+    hub.ingest_alert(alert(change="updated"))
+    assert client.take_alerts() == []
+    hub.ingest_alert(alert(change="opened"))
+    hub.ingest_alert(alert(change="closed"))
+    assert [a["change"] for a in client.take_alerts()] == ["opened", "closed"]
