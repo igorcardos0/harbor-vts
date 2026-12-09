@@ -203,3 +203,53 @@ async def test_a_malformed_message_is_skipped_and_the_feed_continues() -> None:
     hub.flush()
     frame, _ = client.take()
     assert frame is not None and len(frame["items"]) == 1
+
+
+# -- alerts ------------------------------------------------------------------------------------
+
+
+def alert(severity: str = "high", change: str = "opened") -> dict[str, Any]:
+    return {"id": "a1", "type": "collision_risk", "severity": severity, "change": change, "mmsi": 1}
+
+
+def test_an_alert_reaches_every_client_immediately_regardless_of_their_area() -> None:
+    hub = LiveHub()
+    santos, finland = subscribed(hub, BOX), subscribed(hub, HELSINKI)
+    hub.ingest_alert(alert())  # no flush needed
+    assert [a["id"] for a in santos.take_alerts()] == ["a1"]
+    assert [a["id"] for a in finland.take_alerts()] == ["a1"]
+    assert santos.event.is_set()
+
+
+def test_alerts_are_queued_not_overwritten_when_a_client_is_slow() -> None:
+    hub = LiveHub()
+    client = subscribed(hub)
+    for i in range(5):
+        hub.ingest_alert({**alert(), "id": f"a{i}"})
+    assert [a["id"] for a in client.take_alerts()] == [f"a{i}" for i in range(5)]
+    assert client.take_alerts() == []
+
+
+def test_the_alert_queue_is_bounded() -> None:
+    hub = LiveHub()
+    client = subscribed(hub)
+    for i in range(500):
+        hub.ingest_alert({**alert(), "id": f"a{i}"})
+    taken = client.take_alerts()
+    assert len(taken) == 200 and taken[-1]["id"] == "a499"  # the newest are kept
+
+
+def test_alert_event_becomes_a_compact_wire_item() -> None:
+    from harbor_api.kafka_feed import alert_item
+
+    item = alert_item(
+        {
+            "payload": {
+                "alert_id": "x", "dedup_key": "cpa:1:2", "type": "collision_risk",
+                "severity": "high", "state": "open", "change": "opened", "mmsi": 1,
+                "other_mmsi": 2, "zone_id": None, "data": {"cpa_nm": 0.1},
+                "opened_at": "2026-12-09T12:00:00.000Z", "updated_at": "2026-12-09T12:00:00.000Z",
+            }
+        }
+    )  # fmt: skip
+    assert item["id"] == "x" and item["change"] == "opened" and "dedup_key" not in item

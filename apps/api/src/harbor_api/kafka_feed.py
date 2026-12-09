@@ -16,6 +16,7 @@ from harbor_common.log import get_logger
 
 TOPIC_POSITION = "vessel.position.v1"
 TOPIC_STATIC = "vessel.static.v1"
+TOPIC_ALERT = "alert.v1"
 
 log = get_logger(__name__)
 
@@ -34,6 +35,22 @@ def position_item(event: dict[str, Any]) -> Item:
     }
 
 
+def alert_item(event: dict[str, Any]) -> Item:
+    """What the browser needs to show a toast and to refresh its list."""
+    p = event["payload"]
+    return {
+        "id": p["alert_id"],
+        "type": p["type"],
+        "severity": p["severity"],
+        "change": p["change"],
+        "mmsi": p["mmsi"],
+        "other_mmsi": p["other_mmsi"],
+        "zone_id": p["zone_id"],
+        "data": p["data"],
+        "updated_at": p["updated_at"],
+    }
+
+
 def static_item(event: dict[str, Any]) -> Item:
     payload = event["payload"]
     return {
@@ -46,11 +63,12 @@ def static_item(event: dict[str, Any]) -> Item:
 
 async def consume(consumer: Any, hub: LiveHub, topic: str) -> None:
     """Feed the hub until cancelled. A malformed message is skipped, never fatal."""
-    convert, ingest = (
-        (position_item, hub.ingest_position)
-        if topic == TOPIC_POSITION
-        else (static_item, hub.ingest_static)
-    )
+    handlers = {
+        TOPIC_POSITION: (position_item, hub.ingest_position),
+        TOPIC_STATIC: (static_item, hub.ingest_static),
+        TOPIC_ALERT: (alert_item, hub.ingest_alert),
+    }
+    convert, ingest = handlers[topic]
     async for message in consumer:
         try:
             ingest(convert(json.loads(message.value)))
@@ -75,6 +93,8 @@ async def run_feed(bootstrap: str, hub: LiveHub, stop: asyncio.Event) -> None:
     consumers = [
         (make_consumer(bootstrap, TOPIC_POSITION, from_start=False), TOPIC_POSITION),
         (make_consumer(bootstrap, TOPIC_STATIC, from_start=True), TOPIC_STATIC),
+        # Only alerts from now on: the list of past alerts comes from the REST API.
+        (make_consumer(bootstrap, TOPIC_ALERT, from_start=False), TOPIC_ALERT),
     ]
     tasks: list[asyncio.Task[None]] = []
     try:

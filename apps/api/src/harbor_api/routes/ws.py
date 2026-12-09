@@ -20,7 +20,10 @@ async def _sender(ws: WebSocket, client: Client) -> None:
     """Writes to ONE client. If its connection is slow, only this task waits."""
     while True:
         await client.event.wait()
+        alerts = client.take_alerts()  # no await between the two takes: nothing is lost
         frame, statics = client.take()
+        for alert in alerts:
+            await ws.send_json({"type": "alert", "alert": alert})
         if statics:
             await ws.send_json({"type": "static", "items": statics})
         if frame is not None:

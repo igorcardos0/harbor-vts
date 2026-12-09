@@ -159,3 +159,20 @@ def test_two_clients_are_independent(http: TestClient, hub: LiveHub) -> None:
         feed(http, hub, position(1, 100), position(2, 100, lat=60.15, lon=24.95))
         assert [i["mmsi"] for i in a.receive_json()["items"]] == [1]
         assert [i["mmsi"] for i in b.receive_json()["items"]] == [2]
+
+
+def test_alerts_are_pushed_to_clients_without_a_subscription(
+    http: TestClient, hub: LiveHub
+) -> None:
+    with http.websocket_connect(f"/ws/live?token={token()}") as ws:
+        ws.send_json({"type": "ping"})
+        assert ws.receive_json() == {"type": "pong"}
+        alert = {
+            "id": "a1",
+            "type": "zone_entry",
+            "severity": "high",
+            "change": "opened",
+            "mmsi": 7,
+        }
+        http.portal.call(hub.ingest_alert, alert)  # type: ignore[union-attr]
+        assert ws.receive_json() == {"type": "alert", "alert": alert}

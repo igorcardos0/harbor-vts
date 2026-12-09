@@ -32,6 +32,8 @@ class Client:
         self._frame: Item | None = None
         self._statics: dict[int, Item] = {}
         self.dropped = 0  # frames overwritten before the client read them
+        # Alerts are rare and important: they are queued (bounded), never overwritten like frames.
+        self._alerts: deque[Item] = deque(maxlen=200)
 
     def offer(self, frame: Item, statics: dict[int, Item]) -> None:
         if self._frame is not None:
@@ -40,6 +42,15 @@ class Client:
         # Statics are sent once per vessel, so they must survive a dropped frame.
         self._statics.update(statics)
         self.event.set()
+
+    def offer_alert(self, alert: Item) -> None:
+        self._alerts.append(alert)
+        self.event.set()
+
+    def take_alerts(self) -> list[Item]:
+        alerts = list(self._alerts)
+        self._alerts.clear()
+        return alerts
 
     def take(self) -> tuple[Item | None, list[Item]]:
         frame, statics = self._frame, list(self._statics.values())
@@ -99,6 +110,11 @@ class LiveHub:
 
     def ingest_static(self, item: Item) -> None:
         self._statics[item["mmsi"]] = item
+
+    def ingest_alert(self, alert: Item) -> None:
+        """Alerts go out at once to every client, without waiting for the next flush."""
+        for client in self._clients:
+            client.offer_alert(alert)
 
     def flush(self, now: datetime | None = None) -> int:
         """Build and hand out one frame per client. Returns the number of vessels flushed."""
