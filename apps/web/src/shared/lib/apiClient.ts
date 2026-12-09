@@ -59,6 +59,8 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
       body.correlation_id,
     );
   }
+  // 204 No Content (DELETE) has no body: reading it as JSON would throw after a success.
+  if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
 }
 
