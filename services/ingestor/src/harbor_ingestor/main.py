@@ -11,6 +11,7 @@ from harbor_common.kafka import EventProducer
 from harbor_common.log import bind_correlation_id, configure_logging, get_logger
 from harbor_common.settings import Settings
 from harbor_ingestor.aisstream import AisStreamClient
+from harbor_ingestor.digitraffic import DigitrafficClient
 from harbor_ingestor.pipeline import report_stats, run_live, run_simulator
 from harbor_ingestor.simulator import Simulator
 
@@ -41,10 +42,22 @@ async def amain() -> int:
     for sig in (signal.SIGINT, signal.SIGTERM):
         loop.add_signal_handler(sig, stop.set)
 
-    log.info("ingestor_started", bootstrap=settings.kafka_bootstrap, source=settings.ais_source)
+    log.info(
+        "ingestor_started",
+        bootstrap=settings.kafka_bootstrap,
+        source=settings.ais_source,
+        bbox=settings.bbox,
+    )
     if settings.ais_source == "aisstream":
-        client = AisStreamClient(api_key=settings.aisstream_api_key, bbox=settings.bbox, stop=stop)
-        pump_task = run_live(client, producer)
+        pump_task = run_live(
+            AisStreamClient(api_key=settings.aisstream_api_key, bbox=settings.bbox, stop=stop),
+            producer,
+            "aisstream",
+        )
+    elif settings.ais_source == "digitraffic":
+        pump_task = run_live(
+            DigitrafficClient(bbox=settings.bbox, stop=stop), producer, "digitraffic"
+        )
     else:
         simulator = Simulator(
             seed=settings.sim_seed,

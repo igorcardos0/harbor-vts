@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Harbor VTS ingestor: AIS simulator and AISStream client publishing to Kafka"
 requires-python = ">=3.12"
 dependencies = [
+  "aiomqtt>=2.3",
   "harbor-common",
   "websockets>=13",
 ]

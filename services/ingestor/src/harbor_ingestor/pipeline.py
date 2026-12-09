@@ -50,14 +50,14 @@ async def pump(simulator: Simulator, publisher: Publisher, until: datetime) -> i
     return len(messages)
 
 
-async def run_live(source: MessageSource, publisher: Publisher) -> None:
-    """Publish every message of a live source (AISStream) until it ends."""
+async def run_live(source: MessageSource, publisher: Publisher, origin: Source) -> None:
+    """Publish every message of a live source until it ends; `origin` labels the events."""
     count = 0
     async for message in source.messages():
-        await publisher.publish(TOPIC_AIS_RAW, to_envelope(message, "aisstream"))
+        await publisher.publish(TOPIC_AIS_RAW, to_envelope(message, origin))
         count += 1
         if count == 1:
-            log.info("first_live_message", mmsi=message.mmsi, msg_type=message.msg_type)
+            log.info("first_live_message", origin=origin, mmsi=message.mmsi)
 
 
 async def run_simulator(
