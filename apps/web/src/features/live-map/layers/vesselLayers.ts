@@ -1,4 +1,11 @@
-import { IconLayer, PathLayer, ScatterplotLayer, TextLayer, GeoJsonLayer } from "@deck.gl/layers";
+import {
+  IconLayer,
+  LineLayer,
+  PathLayer,
+  ScatterplotLayer,
+  TextLayer,
+  GeoJsonLayer,
+} from "@deck.gl/layers";
 import type { Layer } from "@deck.gl/core";
 import { project, STOPPED_KN } from "../../../shared/lib/deadReckoning";
 import type { IconAtlas } from "../iconAtlas";
@@ -56,6 +63,14 @@ export interface LayerInputs {
   trail: [number, number][] | null;
   showLabels: boolean;
   zoom: number;
+  /** Open collision alerts: draw a line between the two vessels involved. */
+  cpaPairs?: readonly CpaPair[];
+}
+
+export interface CpaPair {
+  mmsi: number;
+  other: number;
+  severity: string;
 }
 
 export function buildLayers(i: LayerInputs): Layer[] {
@@ -81,6 +96,25 @@ export function buildLayers(i: LayerInputs): Layer[] {
         data: [{ path: i.trail }],
         getPath: (d) => d.path,
         getColor: [250, 250, 250, 170],
+        getWidth: 2,
+        widthUnits: "pixels",
+      }),
+    );
+  }
+  if (i.cpaPairs?.length) {
+    const byMmsi = new Map(i.vessels.map((v) => [v.mmsi, v]));
+    const lines = i.cpaPairs.flatMap((pair) => {
+      const a = byMmsi.get(pair.mmsi);
+      const b = byMmsi.get(pair.other);
+      return a && b ? [{ from: a.position, to: b.position, severity: pair.severity }] : [];
+    });
+    layers.push(
+      new LineLayer<(typeof lines)[number]>({
+        id: "cpa-lines",
+        data: lines,
+        getSourcePosition: (d) => d.from,
+        getTargetPosition: (d) => d.to,
+        getColor: (d) => (d.severity === "high" ? [248, 113, 113, 230] : [251, 191, 36, 200]),
         getWidth: 2,
         widthUnits: "pixels",
       }),

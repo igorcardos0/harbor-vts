@@ -152,6 +152,7 @@ export function Sidebar() {
               ["zones", "Zones"],
               ["labels", "Vessel names"],
               ["trails", "Track of selected"],
+              ["cpa", "Collision lines (CPA)"],
               ["seamap", "Nautical marks (OpenSeaMap)"],
             ] as const
           ).map(([key, label]) => (

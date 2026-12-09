@@ -12,7 +12,12 @@ import {
   showStoppedAtom,
 } from "./atoms";
 import { buildIconAtlas } from "./iconAtlas";
-import { buildLayers, buildRenderVessels, type RenderVessel } from "./layers/vesselLayers";
+import {
+  buildLayers,
+  buildRenderVessels,
+  type CpaPair,
+  type RenderVessel,
+} from "./layers/vesselLayers";
 import { vesselStore } from "./vesselStore";
 import type { Bbox } from "./useLiveSocket";
 
@@ -25,12 +30,13 @@ const SANTOS: [number, number] = [-46.3, -23.99];
 const FRAME_MS = 66;
 
 interface Props {
+  cpaPairs: readonly CpaPair[];
   zones: GeoJSON.FeatureCollection | null;
   trail: [number, number][] | null;
   onBbox: (bbox: Bbox) => void;
 }
 
-export function MapView({ zones, trail, onBbox }: Props) {
+export function MapView({ zones, trail, cpaPairs, onBbox }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const setSelected = useSetAtom(selectedMmsiAtom);
@@ -41,11 +47,19 @@ export function MapView({ zones, trail, onBbox }: Props) {
   const focus = useAtomValue(focusAtom);
 
   // The frame loop reads the latest props through this ref instead of being re-created.
-  const live = useRef({ selected, hiddenGroups, showStopped, layerToggles, zones, trail });
+  const live = useRef({
+    selected,
+    hiddenGroups,
+    showStopped,
+    layerToggles,
+    zones,
+    trail,
+    cpaPairs,
+  });
   const onBboxRef = useRef(onBbox);
   // "Latest value" refs are updated after each render, never during it.
   useEffect(() => {
-    live.current = { selected, hiddenGroups, showStopped, layerToggles, zones, trail };
+    live.current = { selected, hiddenGroups, showStopped, layerToggles, zones, trail, cpaPairs };
     onBboxRef.current = onBbox;
   });
 
@@ -125,6 +139,7 @@ export function MapView({ zones, trail, onBbox }: Props) {
           zones: s.layerToggles.zones ? s.zones : null,
           trail: s.layerToggles.trails ? s.trail : null,
           showLabels: s.layerToggles.labels,
+          cpaPairs: s.layerToggles.cpa ? s.cpaPairs : [],
           zoom: map.getZoom(),
         }),
       });

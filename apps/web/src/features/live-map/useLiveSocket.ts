@@ -1,12 +1,25 @@
 import { useEffect, useRef, useState } from "react";
 import { vesselStore, type PositionItem, type StaticItem } from "./vesselStore";
 
+export interface AlertFrameItem {
+  id: string;
+  type: string;
+  severity: string;
+  change: string;
+  mmsi: number;
+  other_mmsi: number | null;
+  zone_id: string | null;
+  data: Record<string, unknown>;
+  updated_at: string;
+}
+
 export type Bbox = [number, number, number, number];
 export type SocketState = "connecting" | "open" | "closed";
 
 interface Frame {
   type: string;
   items?: unknown[];
+  alert?: AlertFrameItem;
 }
 
 const wsUrl = (token: string): string => {
@@ -22,14 +35,17 @@ export function useLiveSocket(
   token: string | null,
   bbox: Bbox | null,
   onAuthFailure: () => void,
+  onAlert: (alert: AlertFrameItem) => void,
 ): SocketState {
   const [state, setState] = useState<SocketState>("closed");
   const socketRef = useRef<WebSocket | null>(null);
   const bboxRef = useRef<Bbox | null>(bbox);
   const authFailure = useRef(onAuthFailure);
+  const alertHandler = useRef(onAlert);
   useEffect(() => {
     bboxRef.current = bbox;
     authFailure.current = onAuthFailure;
+    alertHandler.current = onAlert;
   });
 
   useEffect(() => {
@@ -53,6 +69,7 @@ export function useLiveSocket(
         const frame = JSON.parse(event.data) as Frame;
         if (frame.type === "positions") vesselStore.upsertPositions(frame.items as PositionItem[]);
         else if (frame.type === "static") vesselStore.upsertStatics(frame.items as StaticItem[]);
+        else if (frame.type === "alert" && frame.alert) alertHandler.current(frame.alert);
       };
       ws.onclose = (event) => {
         clearInterval(ping);

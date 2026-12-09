@@ -6,6 +6,8 @@ export type VesselDetail = components["schemas"]["VesselDetail"];
 export type VesselPosition = components["schemas"]["VesselPosition"];
 export type SearchHit = components["schemas"]["SearchHit"];
 export type Stats = components["schemas"]["Stats"];
+export type Alert = components["schemas"]["AlertOut"];
+export type AlertPage = components["schemas"]["AlertPage"];
 export type Track = components["schemas"]["Track"];
 
 /** RFC 9457 problem document sent by the API on every error. */

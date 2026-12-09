@@ -38,9 +38,9 @@ export function VesselPanel({ mmsi, onClose }: Props) {
   const ageS = live ? nowMs / 1000 - live.t : null;
 
   return (
-    <aside
+    <section
       aria-label="Selected vessel"
-      className="pointer-events-auto absolute top-3 right-3 bottom-3 z-10 flex w-80 flex-col overflow-y-auto rounded-xl border border-line bg-panel/95 p-4 shadow-xl backdrop-blur"
+      className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4"
     >
       <header className="mb-3 flex items-start justify-between gap-2">
         <div>
@@ -104,6 +104,6 @@ export function VesselPanel({ mmsi, onClose }: Props) {
           </dl>
         )}
       </section>
-    </aside>
+    </section>
   );
 }

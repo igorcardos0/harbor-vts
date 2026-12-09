@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { vesselStore, type Vessel } from "./vesselStore";
 
 /** Re-renders the caller every `everyMs`; returns the wall clock (ms) of the last tick. */
-function useClock(everyMs: number): number {
+export function useClock(everyMs: number): number {
   const [tick, setTick] = useState(() => Date.now());
   useEffect(() => {
     const id = setInterval(() => setTick(Date.now()), everyMs);
