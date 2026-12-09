@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://harbor-vts.local/contracts/events/ais.raw.v1.schema.json",
+  "title": "ais.raw.v1",
+  "description": "Raw AIS message as received from the source (AISStream format), wrapped in the standard envelope. Topic: ais.raw.v1, key: mmsi.",
+  "allOf": [
+    { "$ref": "envelope.schema.json" },
+    {
+      "type": "object",
+      "properties": {
+        "event_type": { "const": "ais.raw" },
+        "schema_version": { "const": 1 },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["msg_type", "raw"],
+          "properties": {
+            "msg_type": { "enum": ["PositionReport", "ShipStaticData"] },
+            "raw": { "type": "object" }
+          }
+        }
+      }
+    }
+  ]
+}
