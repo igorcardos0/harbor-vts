@@ -7,35 +7,29 @@ import { login } from "./helpers";
 const MMSI = 710999001;
 const NM_M = 1852;
 
-interface StoreHandle {
-  __vesselStore?: {
-    get(mmsi: number): { lat: number; lon: number; cog?: number | null } | undefined;
-  };
-}
-
 test("a zone drawn on the path of a simulated vessel raises a zone_entry alert", async ({
   page,
 }) => {
   test.setTimeout(6 * 60_000);
   await login(page, "admin");
 
-  await expect
-    .poll(
-      () =>
-        page.evaluate(
-          (m) => (window as unknown as StoreHandle).__vesselStore?.get(m) ?? null,
-          MMSI,
-        ),
-      {
-        timeout: 60_000,
-      },
-    )
-    .not.toBeNull();
-  const ship = await page.evaluate(
-    (m) => (window as unknown as StoreHandle).__vesselStore?.get(m),
-    MMSI,
-  );
-  if (!ship) throw new Error("vessel not on the map");
+  const token = (await page.evaluate(() => localStorage.getItem("harbor.session"))) ?? "{}";
+  const headers = { Authorization: `Bearer ${(JSON.parse(token) as { token: string }).token}` };
+
+  // Read the position from the API: the map only holds the vessels inside its own viewport.
+  interface Fix {
+    lat: number;
+    lon: number;
+    cog?: number | null;
+  }
+  const fetchShip = async (): Promise<Fix | null> => {
+    const res = await page.request.get(`/api/vessels/${MMSI}`, { headers });
+    if (!res.ok()) return null;
+    return ((await res.json()) as { position: Fix | null }).position;
+  };
+  await expect.poll(fetchShip, { timeout: 60_000 }).not.toBeNull();
+  const ship = await fetchShip();
+  if (!ship) throw new Error("vessel not reported yet");
 
   // Centre 1 NM ahead along its course (east or west), 250 m of half-size.
   const eastbound = (ship.cog ?? 90) < 180;
@@ -51,9 +45,6 @@ test("a zone drawn on the path of a simulated vessel raises a zone_entry alert",
     [cx - halfLon, ship.lat + halfLat],
     [cx - halfLon, ship.lat - halfLat],
   ];
-  const token = (await page.evaluate(() => localStorage.getItem("harbor.session"))) ?? "{}";
-  const headers = { Authorization: `Bearer ${(JSON.parse(token) as { token: string }).token}` };
-
   const created = await page.request.post("/api/zones", {
     headers,
     data: {
