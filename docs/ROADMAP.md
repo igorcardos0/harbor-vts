@@ -80,7 +80,7 @@ Checklist dos marcos do projeto. Cada item vira um commit; ao fechar um marco o 
 - [x] Seção "Performance" do README preenchida com números reais
 
 ## M8 — Deploy e acabamento
-- [ ] Dockerfiles de produção (multi-stage, usuário não-root)
+- [x] Dockerfiles de produção (multi-stage, usuário não-root) e `make prod-up` (`infra/docker-compose.prod.yml`, testado localmente)
 - [ ] Deploy do back numa VPS com Compose + Caddy (HTTPS) em modo simulador
 - [ ] Deploy do web na Vercel
 - [ ] README final: GIF, diagrama, como rodar, decisões, números, link da demo e usuário de teste (viewer)

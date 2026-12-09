@@ -5,7 +5,7 @@ COMPOSE := docker compose -f infra/docker-compose.yml $(if $(wildcard .env),--en
 
 .DEFAULT_GOAL := help
 
-.PHONY: k6-ws storybook obs help up down logs ps migrate seed api alerts web sim-busy openapi perf processor reprocess-dlq sim live lint test test-py test-web
+.PHONY: prod-up prod-down k6-ws storybook obs help up down logs ps migrate seed api alerts web sim-busy openapi perf processor reprocess-dlq sim live lint test test-py test-web
 
 help: ## List available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "} {printf "  %-10s %s\n", $$1, $$2}'
@@ -87,3 +87,9 @@ storybook: ## Component catalogue (light and dark) at http://localhost:6006
 
 test-web: ## Web tests
 	pnpm --dir apps/web run test
+
+prod-up: ## Build and run the whole stack from production images (needs a .env, see .env.example)
+	docker compose --env-file .env -f infra/docker-compose.prod.yml up -d --build
+
+prod-down: ## Stop the production-like stack
+	docker compose --env-file .env -f infra/docker-compose.prod.yml down
