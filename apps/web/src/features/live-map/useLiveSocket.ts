@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { vesselStore, type PositionItem, type StaticItem } from "./vesselStore";
+import { wsUrl } from "../../shared/lib/apiBase";
 
 export interface AlertFrameItem {
   id: string;
@@ -21,11 +22,6 @@ interface Frame {
   items?: unknown[];
   alert?: AlertFrameItem;
 }
-
-const wsUrl = (token: string): string => {
-  const scheme = location.protocol === "https:" ? "wss" : "ws";
-  return `${scheme}://${location.host}/ws/live?token=${encodeURIComponent(token)}`;
-};
 
 /**
  * Keeps one WebSocket open while `token` is set. Handlers only write into the vessel store:

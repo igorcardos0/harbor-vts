@@ -1,4 +1,5 @@
 import type { components } from "../types/api";
+import { apiUrl } from "./apiBase";
 
 export type LoginResponse = components["schemas"]["LoginResponse"];
 export type User = components["schemas"]["UserOut"];
@@ -40,7 +41,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (currentToken) headers.set("Authorization", `Bearer ${currentToken}`);
   let response: Response;
   try {
-    response = await fetch(`/api${path}`, { ...init, headers });
+    response = await fetch(apiUrl(path), { ...init, headers });
   } catch {
     throw new ApiError(0, "Network error", "Cannot reach the server. Is the API running?");
   }
