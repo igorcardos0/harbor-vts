@@ -23,16 +23,16 @@ Checklist dos marcos do projeto. Cada item vira um commit; ao fechar um marco o 
 - [x] `make sim` funcionando e mensagens visíveis no kafka-ui
 
 ## M2 — Processamento e persistência
-- [ ] Alembic + migração inicial (vessels, vessel_last_position, positions particionada, zones, alerts, users)
-- [ ] Job de partições (criar as futuras e dropar as com mais de 7 dias)
-- [ ] Consumer `processor` com commit manual de offset
-- [ ] Normalização (valores indisponíveis → null, unidades)
-- [ ] Insert idempotente + upsert condicional da última posição
-- [ ] Publicação de `vessel.position.v1` e `vessel.static.v1`
-- [ ] Retentativa com tenacity + DLQ com headers
-- [ ] Script `reprocess_dlq.py` + `make reprocess-dlq`
-- [ ] Testes de integração (testcontainers) de todos os casos do `docs/TESTES.md` › Processor
-- [ ] `EXPLAIN ANALYZE` das consultas principais em `docs/perf/consultas.md`
+- [x] Alembic + migração inicial (vessels, vessel_last_position, positions particionada, zones, alerts, users)
+- [x] Job de partições (criar as futuras e dropar as com mais de 7 dias)
+- [x] Consumer `processor` com commit manual de offset
+- [x] Normalização (valores indisponíveis → null, unidades)
+- [x] Insert idempotente + upsert condicional da última posição
+- [x] Publicação de `vessel.position.v1` e `vessel.static.v1`
+- [x] Retentativa com tenacity + DLQ com headers
+- [x] Script `reprocess_dlq.py` + `make reprocess-dlq`
+- [x] Testes de integração (testcontainers) de todos os casos do `docs/TESTES.md` › Processor
+- [x] `EXPLAIN ANALYZE` das consultas principais em `docs/perf/consultas.md` (achou um índice redundante e um BRIN que não funcionava logo após a carga; corrigidos na migração `0002`)
 
 ## M3 — API
 - [ ] FastAPI base, `/health`, `/ready`, problem+json, logging com correlation id

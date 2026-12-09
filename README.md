@@ -39,13 +39,15 @@ Python 3.12 · FastAPI · asyncio · aiokafka · Kafka · PostgreSQL 16 + PostGI
 
 Requirements: Docker with Compose, [uv](https://docs.astral.sh/uv/), Node 22+ and pnpm.
 
-Current state (milestone M1): infrastructure plus the AIS simulator publishing to Kafka. The processor, API and web app arrive in the next milestones.
+Current state (milestone M2): AIS source → Kafka → processor → PostgreSQL/PostGIS. The API and web app arrive in the next milestones.
 
 ```bash
 cp .env.example .env
 uv sync --all-packages   # Python workspace
 make up                  # Kafka (KRaft), topics, PostGIS, kafka-ui at http://localhost:8080
+make migrate             # create the database schema (Alembic)
 make sim                 # simulated Santos traffic -> topic ais.raw.v1 (Ctrl+C to stop)
+make processor           # in another terminal: ais.raw.v1 -> PostgreSQL + vessel.position/static topics
 make lint
 make test
 make down                # keeps the data volumes
@@ -53,7 +55,15 @@ make down                # keeps the data volumes
 
 Open http://localhost:8080 → Topics → `ais.raw.v1` → Messages to watch the traffic.
 
-Planned for the next milestones: `make migrate` (M2) and the web app at http://localhost:5173 (M4).
+Inspect the result:
+
+```bash
+docker exec -it harbor-postgres psql -U harbor -d harbor \
+  -c "SELECT v.name, v.ship_type_group, round(l.sog_kn::numeric,1) AS sog, l.ts FROM vessels v JOIN vessel_last_position l USING (mmsi) ORDER BY l.ts DESC LIMIT 10"
+make reprocess-dlq ARGS="--dry-run"   # count dead-lettered messages without replaying them
+```
+
+Planned for the next milestones: the API (M3) and the web app at http://localhost:5173 (M4). What each piece is for: [`docs/GUIA-DO-PROJETO.md`](docs/GUIA-DO-PROJETO.md).
 
 ### Data sources
 
@@ -87,4 +97,15 @@ Kafka is reachable from the host at `localhost:9094` and from other containers a
 See [`docs/adr`](docs/adr).
 
 ## Performance
-<!-- Preencher no marco M7: navios simultâneos, FPS, latência ponta a ponta, msgs/s -->
+
+Measured on a development machine (WSL2, Docker, everything on one host), single processor instance. Final numbers come in milestone M7.
+
+| What | Result |
+|---|---|
+| Processor throughput (validate → PostgreSQL → publish derived events), 50,000 messages, 6 partitions | ~2,400 msg/s (3 runs: 2,358 / 2,399 / 2,448) |
+| Load for reference | default simulator ~50 msg/s; 5,000 vessels ~800 msg/s |
+| Vessels in the visible area, 200k rows in `vessel_last_position` | 0.41 ms with GiST (23 ms without) |
+| Track of one vessel, 1 h, 2.6M rows in `positions` | 0.69 ms (85 ms without the primary-key index) |
+| Playback sample, 10 min of a whole area | 18 ms with BRIN summarized (150 ms before) |
+
+Query plans and the two index problems they exposed: [`docs/perf/consultas.md`](docs/perf/consultas.md).

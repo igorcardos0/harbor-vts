@@ -12,12 +12,12 @@
 
 ## Casos obrigatórios
 ### Processor
-- [ ] Mesma mensagem 2× → 1 linha em `positions`.
-- [ ] Mensagem antiga depois de uma nova → `vessel_last_position` não regride.
-- [ ] Lat 91 / heading 511 / SOG 102.3 → descartados ou convertidos em `null` corretamente.
-- [ ] Payload inválido → vai para a DLQ com os headers certos e o consumo continua.
-- [ ] Banco fora do ar → retenta, não avança o offset e processa quando o banco volta.
-- [ ] Reiniciar o processor no meio do lote → nenhum dado perdido ou duplicado.
+- [x] Mesma mensagem 2× → 1 linha em `positions`.
+- [x] Mensagem antiga depois de uma nova → `vessel_last_position` não regride.
+- [x] Lat 91 / heading 511 / SOG 102.3 → descartados ou convertidos em `null` corretamente.
+- [x] Payload inválido → vai para a DLQ com os headers certos e o consumo continua.
+- [x] Banco fora do ar → retenta, não avança o offset e processa quando o banco volta.
+- [x] Reiniciar o processor no meio do lote → nenhum dado perdido ou duplicado.
 
 ### Alert engine
 - [ ] Dois navios em rumo de colisão (cenário fixo) → alerta `collision_risk` com o CPA/TCPA esperado (tolerância de ±2%).

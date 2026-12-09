@@ -82,9 +82,11 @@ Campos indisponíveis vêm como `null` (nunca 511, 102.3 ou 360).
 4. **Commit de offset manual**: `enable_auto_commit=False`. O offset só é confirmado **depois** de gravar no banco. Se o serviço cair no meio, a mensagem é reprocessada, e a idempotência garante que nada duplica (semântica *at-least-once + idempotência ≈ exactly-once efetivo*).
 
 ## Retentativas e DLQ
-- **Erro transitório** (DB fora, timeout): até 5 tentativas com backoff exponencial (0,5 s → 8 s, com jitter), usando `tenacity`. Enquanto isso, o consumidor **não avança** o offset daquela partição.
-- **Erro permanente** (payload inválido, falha de schema): sem retentativa, vai direto para `ais.raw.v1.dlq`, com headers `error_type`, `error_message`, `failed_at`, `original_topic`, `original_partition` e `original_offset`.
-- Esgotou as retentativas de um erro transitório → também vai para a DLQ, e o consumo continua.
+Três classes de erro (decisão e motivo em [ADR 0006](adr/0006-retentativa-queda-vs-transitorio.md)):
+- **Queda** (banco ou Kafka inacessível): backoff exponencial 0,5 s → 8 s com jitter, **sem limite de tentativas** e sem avançar o offset. Quando a dependência volta, o consumo segue. Não vai para a DLQ.
+- **Erro transitório** (deadlock, falha de serialização): até 5 tentativas com o mesmo backoff (`tenacity`). Se esgotar, a mensagem vai para a DLQ e o consumo continua.
+- **Erro permanente** (payload inválido, falha de schema, dado rejeitado pelo banco): sem retentativa, vai direto para `ais.raw.v1.dlq`, com headers `error_type`, `error_message`, `failed_at`, `original_topic`, `original_partition` e `original_offset`.
+- Um erro permanente do banco dentro de um lote não bloqueia o resto: o lote é regravado mensagem a mensagem e só as rejeitadas vão para a DLQ.
 
 ## Reprocessamento
 - **DLQ → tópico original**: `make reprocess-dlq` roda `services/processor/scripts/reprocess_dlq.py`, que lê a DLQ, opcionalmente filtra por `error_type` e republica em `ais.raw.v1`. Como tudo é idempotente, é seguro rodar mais de uma vez.

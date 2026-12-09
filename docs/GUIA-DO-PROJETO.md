@@ -13,17 +13,23 @@ fonte AIS ──► ingestor ──► Kafka (ais.raw.v1) ──► processor �
  Digitraffic)
 ```
 
-Hoje (fim do M1) existe a parte da esquerda: fonte → ingestor → Kafka.
+Hoje (fim do M2) existe até o banco: fonte → ingestor → Kafka → processor → PostgreSQL/PostGIS. A API (M3) e o mapa (M4) ainda não existem.
 
 ## Como ver funcionando hoje
 
 ```bash
 make up                         # sobe Kafka, PostGIS e kafka-ui
 make sim                        # tráfego simulado de Santos
-AIS_SOURCE=digitraffic make sim # ou: tráfego REAL do Golfo da Finlândia
+make live                       # ou: tráfego REAL do Golfo da Finlândia
+make migrate                    # cria as tabelas no banco
+make processor                  # lê o Kafka e grava no banco (em outro terminal)
 ```
 
-Abra http://localhost:8080 → Topics → `ais.raw.v1` → Messages. É a primeira tela do projeto. O mapa só chega no M4.
+Para ver:
+- http://localhost:8080 → Topics → `ais.raw.v1` (o que entra), `vessel.position.v1` (o que o processor limpou) e `ais.raw.v1.dlq` (o que foi rejeitado);
+- o banco, com `docker exec -it harbor-postgres psql -U harbor -d harbor`, por exemplo `SELECT name, sog_kn, ts FROM vessels JOIN vessel_last_position USING (mmsi) LIMIT 10;`.
+
+O mapa só chega no M4.
 
 ---
 
@@ -117,3 +123,62 @@ Todas convertem para o mesmo formato JSON (o da AISStream), para o `processor` d
 - **Fixtures reais:** os testes da Digitraffic usam mensagens capturadas do feed de verdade, não dados inventados.
 - **Servidor WebSocket falso** (AISStream) e **cliente MQTT falso** (Digitraffic): permitem testar reconexão, silêncio e parada sem rede.
 - **Bug achado pelos testes:** COG de 359,96° arredondava para `360.0`, que no AIS significa "não disponível".
+
+---
+
+## M2 — Processamento e persistência
+
+### Migrações com Alembic (`apps/api/migrations`)
+
+**Por quê:** o banco muda ao longo do projeto, e mudar tabela "na mão" faz cada máquina ficar diferente. Cada alteração é um arquivo versionado que sobe (`upgrade`) e desce (`downgrade`), e `make migrate` leva qualquer banco ao estado atual. As migrações são SQL escrito à mão porque o Alembic não sabe gerar colunas `geography` do PostGIS nem tabelas particionadas.
+
+### As tabelas
+
+- **`vessels`**: um registro por navio (nome, tipo, tamanho, destino). Vem das mensagens "estáticas", que chegam raramente.
+- **`vessel_last_position`**: só a posição *mais recente* de cada navio. **Por quê:** o mapa pergunta "onde estão todos agora?" o tempo todo; ler uma tabela pequena é muito mais rápido do que procurar a última linha de milhões.
+- **`positions`**: o histórico completo, base do rastro e do playback.
+- **`zones`, `alerts`, `users`**: criadas já, usadas a partir do M3 e do M5.
+
+### Particionamento por dia (`partitions.py`)
+
+`positions` é dividida em uma tabela física por dia. **Por quê:** (1) apagar dados antigos vira `DROP` de uma tabela inteira, instantâneo, em vez de um `DELETE` de milhões de linhas; (2) uma consulta por horário só abre as tabelas dos dias envolvidos (o banco "poda" as outras). Um job cria as partições dos próximos dias e remove as com mais de 7 dias, ao iniciar e a cada hora.
+
+### Normalização (`normalize.py`)
+
+**Por quê:** o padrão AIS não tem "campo vazio". Ele usa números mágicos: latitude 91, velocidade 102,3, rumo 360, proa 511 significam "não sei". Se um desses entrar no banco, um navio aparece "a 102 nós" e o alerta de velocidade dispara à toa. Aqui todos viram `null`, e uma mensagem sem posição é descartada. O ETA, que o AIS manda sem ano, tem o ano deduzido ("janeiro" visto em dezembro é janeiro do ano que vem). É função pura, sem banco, por isso tem muitos testes baratos.
+
+### Gravação idempotente (`store.py`)
+
+**Idempotente** quer dizer: fazer duas vezes dá o mesmo resultado que fazer uma. **Por quê:** o Kafka entrega "pelo menos uma vez", então a mesma mensagem pode chegar repetida (queda no meio do lote, reprocessamento). Se a gravação não fosse idempotente, haveria navios duplicados no histórico. As duas regras que fazem isso:
+- histórico: `ON CONFLICT (mmsi, ts) DO NOTHING` (a mesma posição nunca entra duas vezes);
+- última posição: só substitui se a nova for mais recente (uma mensagem atrasada não "volta" o navio).
+
+Um lote inteiro é gravado numa **transação**: ou entra tudo ou nada.
+
+### Commit manual do offset (`service.py`)
+
+O consumidor só avisa o Kafka "li até aqui" **depois** de gravar no banco e publicar os eventos derivados. **Por quê:** se o processo morrer no meio, o Kafka reenvia o lote; combinado com a gravação idempotente, nada se perde e nada duplica.
+
+### Eventos derivados (`vessel.position.v1`, `vessel.static.v1`)
+
+O processor republica o dado já limpo em tópicos novos. **Por quê:** quem vem depois (o motor de alertas, o broadcast para o mapa) não precisa repetir a limpeza nem entender o formato cru da AIS.
+
+### Retentativa e DLQ (`errors.py`, `retry.py`, ADR 0006)
+
+Nem todo erro é igual:
+- **banco fora do ar**: a mensagem está certa, então espera e tenta de novo, sem limite, e retoma sozinho;
+- **erro pontual** (deadlock): 5 tentativas, depois DLQ;
+- **mensagem inválida**: vai direto para a **DLQ** (*dead-letter queue*, "fila de cartas mortas"), um tópico onde ficam as mensagens rejeitadas com os motivos nos headers. **Por quê:** uma mensagem ruim nunca pode travar as boas, e também não pode ser jogada fora, porque pode ser corrigida e reprocessada.
+
+`make reprocess-dlq` republica as mensagens da DLQ (opcionalmente só de um tipo de erro) no tópico original. Como tudo é idempotente, rodar duas vezes é seguro.
+
+### Análise de desempenho (`docs/perf/consultas.md`)
+
+Rodei `EXPLAIN ANALYZE` com 2,6 milhões de posições, com e sem cada índice. **Por quê:** "tem índice" não prova nada; o plano de execução prova. A medição achou um índice que a especificação pedia mas que não servia (redundante, 45 MB por dia) e um índice BRIN que lia a partição inteira logo após a carga. Os dois foram corrigidos (migração `0002`).
+
+### Testes do M2
+
+- **Unitários** (sem Docker): normalização, e o laço do processor com consumidor, banco e produtor falsos.
+- **Integração** (com Docker): o SQL real contra um PostGIS de verdade, com as migrações reais.
+- **Ponta a ponta** (Kafka e PostGIS reais): tráfego do simulador até o banco; **processo morto no meio** do fluxo; mensagem venenosa → DLQ → correção → reprocessamento; **banco derrubado** de verdade (um proxy TCP é desligado e religado).
+- **Bugs que os testes acharam:** o `tenacity` não aguarda um `lambda` que devolve corrotina (a gravação nunca executaria, sem erro algum); `any()` não consome gerador assíncrono; e o `consumer.partitions_for_topic()` devolve vazio para um tópico não assinado, o que faria o `reprocess-dlq` responder "nada a reprocessar" sem avisar.
