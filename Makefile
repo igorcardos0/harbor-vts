@@ -5,7 +5,7 @@ COMPOSE := docker compose -f infra/docker-compose.yml $(if $(wildcard .env),--en
 
 .DEFAULT_GOAL := help
 
-.PHONY: obs help up down logs ps migrate seed api alerts web sim-busy openapi perf processor reprocess-dlq sim live lint test test-py test-web
+.PHONY: storybook obs help up down logs ps migrate seed api alerts web sim-busy openapi perf processor reprocess-dlq sim live lint test test-py test-web
 
 help: ## List available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "} {printf "  %-10s %s\n", $$1, $$2}'
@@ -78,6 +78,9 @@ test: test-py test-web ## Run every test suite
 
 test-py: ## Python tests
 	uv run pytest packages/py-common services/ingestor services/processor services/alert-engine apps/api
+
+storybook: ## Component catalogue (light and dark) at http://localhost:6006
+	pnpm --dir apps/web run storybook
 
 test-web: ## Web tests
 	pnpm --dir apps/web run test

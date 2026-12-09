@@ -55,6 +55,8 @@ make processor           # in another terminal: ais.raw.v1 -> PostgreSQL + vesse
 make alerts              # in another terminal: vessel.position.v1 -> alerts table + alert.v1 topic
 make api                 # in another terminal: http://localhost:8000 (interactive docs at /docs)
 make web                 # in another terminal: http://localhost:5173 (the map; sign in with a demo account)
+make storybook           # shared UI components, light and dark themes: http://localhost:6006
+make obs                 # optional: Prometheus at http://localhost:9090 (every service exposes /metrics)
 make lint
 make test
 make down                # keeps the data volumes

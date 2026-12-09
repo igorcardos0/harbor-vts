@@ -73,9 +73,9 @@ Checklist dos marcos do projeto. Cada item vira um commit; ao fechar um marco o 
 
 ## M7 — Qualidade e desempenho
 - [ ] Suíte Playwright completa (`docs/TESTES.md` › E2E) rodando no CI
-- [ ] Storybook com os componentes de `shared/ui` (temas claro e escuro)
+- [x] Storybook com os componentes de `shared/ui` (temas claro e escuro)
 - [ ] k6: 500 clientes WS e ingestão de 5.000 msgs/s; resultados em `docs/perf/carga.md`
-- [ ] Métricas Prometheus em todos os serviços (+ Grafana opcional)
+- [x] Métricas Prometheus em todos os serviços (`make obs` sobe o Prometheus; Grafana ficou de fora: o Prometheus já mostra os gráficos que importam)
 - [ ] (Opcional) WebSocket + parse num Web Worker com transferables; medir o ganho
 - [ ] Seção "Performance" do README preenchida com números reais
 
