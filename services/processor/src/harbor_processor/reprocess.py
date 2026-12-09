@@ -15,6 +15,7 @@ from collections.abc import Sequence
 from typing import Any
 
 from aiokafka import AIOKafkaConsumer, TopicPartition
+from aiokafka.admin import AIOKafkaAdminClient
 
 from harbor_common.kafka import EventProducer
 from harbor_common.log import configure_logging, get_logger
@@ -26,6 +27,21 @@ log = get_logger(__name__)
 
 def _headers(record: Any) -> dict[str, str]:
     return {key: (value or b"").decode("utf-8", "replace") for key, value in record.headers}
+
+
+async def partitions_of(bootstrap: str, topic: str) -> list[TopicPartition]:
+    """The partitions of a topic, asked to the broker (admin API).
+
+    `consumer.partitions_for_topic()` answers from a metadata cache that stays empty for a topic
+    the consumer never subscribed to, which looks exactly like "the DLQ is empty".
+    """
+    admin = AIOKafkaAdminClient(bootstrap_servers=bootstrap)
+    await admin.start()
+    try:
+        (description,) = await admin.describe_topics([topic])
+    finally:
+        await admin.close()
+    return [TopicPartition(topic, int(p["partition"])) for p in description["partitions"]]
 
 
 async def _caught_up(consumer: Any, partitions: list[TopicPartition], end: dict[Any, int]) -> bool:
@@ -53,9 +69,7 @@ async def reprocess(
     await consumer.start()
     await producer.start()
     try:
-        partitions = [
-            TopicPartition(topics.dlq, p) for p in consumer.partitions_for_topic(topics.dlq) or ()
-        ]
+        partitions = await partitions_of(bootstrap, topics.dlq)
         if not partitions:
             return counts
         consumer.assign(partitions)

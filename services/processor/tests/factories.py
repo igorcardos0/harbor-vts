@@ -8,7 +8,8 @@ from typing import Any
 
 from harbor_common.envelope import build_ais_raw
 
-T0 = datetime(2026, 12, 9, 12, 0, 0, tzinfo=UTC)
+# "Now", not a fixed date: the processor creates partitions around the real current day.
+T0 = datetime.now(UTC).replace(microsecond=0)
 
 
 def position_value(
