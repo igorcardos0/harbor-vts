@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import time
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
 from datetime import datetime, timedelta
 from typing import Any, Protocol
 
@@ -23,6 +23,10 @@ class Publisher(Protocol):
     failed: int
 
     async def publish(self, topic: str, envelope: Envelope) -> asyncio.Future[Any]: ...
+
+
+class MessageSource(Protocol):
+    def messages(self) -> AsyncIterator[AisMessage]: ...
 
 
 def to_envelope(message: AisMessage, source: Source = "simulator") -> Envelope:
@@ -44,6 +48,16 @@ async def pump(simulator: Simulator, publisher: Publisher, until: datetime) -> i
     for message in messages:
         await publisher.publish(TOPIC_AIS_RAW, to_envelope(message))
     return len(messages)
+
+
+async def run_live(source: MessageSource, publisher: Publisher) -> None:
+    """Publish every message of a live source (AISStream) until it ends."""
+    count = 0
+    async for message in source.messages():
+        await publisher.publish(TOPIC_AIS_RAW, to_envelope(message, "aisstream"))
+        count += 1
+        if count == 1:
+            log.info("first_live_message", mmsi=message.mmsi, msg_type=message.msg_type)
 
 
 async def run_simulator(
