@@ -39,7 +39,7 @@
 - [x] Login com viewer → o botão "Reconhecer" não existe.
 - [x] Playback: escolher os últimos 10 min, dar play em 10x → a posição do navio muda.
 - [x] Admin desenha uma zona no mapa, salva e apaga.
-- [ ] Zona desenhada sobre a rota de um navio simulado → aparece um alerta `zone_entry`.
+- [x] Zona criada sobre a rota de um navio simulado → aparece um alerta `zone_entry` (`zone-entry.spec.ts`, leva ~4 min por causa do recarregamento de zonas a cada 30 s e do tempo de o navio chegar).
 
 ## Metas
 - Cobertura ≥ 80% nas pastas de domínio (`alerts/`, `normalize/`, `geo/`). Não perseguir 100% em código de cola.
