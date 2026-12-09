@@ -67,9 +67,9 @@ Checklist dos marcos do projeto. Cada item vira um commit; ao fechar um marco o 
 - [x] Testes do `docs/TESTES.md` › Alert engine
 
 ## M6 — Playback
-- [ ] Endpoint `/playback` com `date_bin` + `DISTINCT ON`
-- [ ] Front: timeline, play/pause, velocidades, arrastar, interpolação entre quadros
-- [ ] Teste E2E do playback
+- [x] Endpoint `/playback` com `date_bin` + `DISTINCT ON` (feito no M3, com testes de limite)
+- [x] Front: timeline, play/pause, velocidades (1x/10x/60x), arrastar, interpolação entre quadros
+- [ ] Teste E2E do playback (entra com a suíte Playwright do M7: precisa baixar os navegadores e subir a stack inteira; até lá o player é coberto por testes de unidade e de hook)
 
 ## M7 — Qualidade e desempenho
 - [ ] Suíte Playwright completa (`docs/TESTES.md` › E2E) rodando no CI

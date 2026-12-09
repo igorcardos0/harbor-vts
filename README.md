@@ -39,7 +39,7 @@ Python 3.12 · FastAPI · asyncio · aiokafka · Kafka · PostgreSQL 16 + PostGI
 
 Requirements: Docker with Compose, [uv](https://docs.astral.sh/uv/), Node 22+ and pnpm.
 
-Current state (milestone M5): AIS source → Kafka → processor → PostgreSQL/PostGIS → REST + WebSocket API → live map in the browser, plus the alert engine (collision risk by CPA/TCPA, restricted zones, speed limit, AIS lost), an alerts panel with toasts and CPA lines on the map, acknowledge for operators and zone drawing for admins. Playback comes next.
+Current state (milestone M6): AIS source → Kafka → processor → PostgreSQL/PostGIS → REST + WebSocket API → live map in the browser, plus the alert engine (collision risk by CPA/TCPA, restricted zones, speed limit, AIS lost), an alerts panel with toasts and CPA lines on the map, acknowledge for operators and zone drawing for admins. Playback (replay of the last 15 min to 2 h at 1x/10x/60x, with a draggable timeline) is at `/playback`.
 
 ![Operator console: live vessels around the Port of Santos](docs/img/console.jpg)
 
