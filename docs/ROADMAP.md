@@ -14,12 +14,12 @@ Checklist dos marcos do projeto. Cada item vira um commit; ao fechar um marco o 
 - [x] ADRs 0001–0003 copiados para `docs/adr`
 
 ## M1 — Ingestão
-- [ ] `py-common`: envelope, settings (pydantic-settings), logging JSON, producer Kafka
-- [ ] Simulador determinístico (seed, N navios, rotas de Santos, mensagens tipo 1/5, cenários forçados de colisão, velocidade e perda de sinal)
-- [ ] Cliente AISStream com reconexão e backoff (ativado por `AIS_SOURCE=aisstream`)
-- [ ] Publicação em `ais.raw.v1` com chave = MMSI e `event_id` determinístico
-- [ ] Testes: event_id estável, simulador reproduzível com a mesma seed
-- [ ] `make sim` funcionando e mensagens visíveis no kafka-ui
+- [x] `py-common`: envelope, settings (pydantic-settings), logging JSON, producer Kafka
+- [x] Simulador determinístico (seed, N navios, rotas de Santos, mensagens tipo 1/5, cenários forçados de colisão, velocidade e perda de sinal)
+- [ ] Cliente AISStream com reconexão e backoff (ativado por `AIS_SOURCE=aisstream`) — **em espera**: a documentação da AISStream anuncia o encerramento do serviço em 31/12/2026 (informação a confirmar em aisstream.io/documentation). Decisão pendente: implementar mesmo assim, trocar por outra fonte ou descartar o item.
+- [x] Publicação em `ais.raw.v1` com chave = MMSI e `event_id` determinístico
+- [x] Testes: event_id estável, simulador reproduzível com a mesma seed
+- [x] `make sim` funcionando e mensagens visíveis no kafka-ui
 
 ## M2 — Processamento e persistência
 - [ ] Alembic + migração inicial (vessels, vessel_last_position, positions particionada, zones, alerts, users)

@@ -39,18 +39,35 @@ Python 3.12 · FastAPI · asyncio · aiokafka · Kafka · PostgreSQL 16 + PostGI
 
 Requirements: Docker with Compose, [uv](https://docs.astral.sh/uv/), Node 22+ and pnpm.
 
-Current state (milestone M0): infrastructure and tooling only. Services, API and web app arrive in the next milestones.
+Current state (milestone M1): infrastructure plus the AIS simulator publishing to Kafka. The processor, API and web app arrive in the next milestones.
 
 ```bash
 cp .env.example .env
 uv sync --all-packages   # Python workspace
 make up                  # Kafka (KRaft), topics, PostGIS, kafka-ui at http://localhost:8080
+make sim                 # simulated Santos traffic -> topic ais.raw.v1 (Ctrl+C to stop)
 make lint
 make test
-make down
+make down                # keeps the data volumes
 ```
 
-Planned for the next milestones: `make migrate` (M2), `make sim` (M1) and the web app at http://localhost:5173 (M4).
+Open http://localhost:8080 → Topics → `ais.raw.v1` → Messages to watch the traffic.
+
+Planned for the next milestones: `make migrate` (M2) and the web app at http://localhost:5173 (M4).
+
+### Simulator
+
+300 vessels by default (`SIM_VESSELS`, 4 to 5000), deterministic for a given `SIM_SEED`. Set `SIM_START=2026-12-09T12:00:00Z` to also fix the virtual clock, which makes every `event_id` reproducible. `SIM_SPEED=60` runs a minute of traffic per second.
+
+Four forced scenarios are always present, for the alert engine and the E2E tests:
+
+| Vessel | Behaviour |
+|---|---|
+| `SIM-COLLISION-A` / `SIM-COLLISION-B` | on crossing courses, CPA ≈ 0.1 NM, TCPA 15 min after the start |
+| `SIM-SPEEDER` | 18 kn inside the access channel |
+| `SIM-LOSTSIGNAL` | stops transmitting from minute 5 to minute 20 while still sailing |
+
+The geography of the Port of Santos is approximate and not for navigation.
 
 Kafka is reachable from the host at `localhost:9094` and from other containers at `kafka:9092`.
 
