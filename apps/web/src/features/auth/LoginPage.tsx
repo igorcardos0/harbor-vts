@@ -17,7 +17,9 @@ const ROLES = String(import.meta.env.VITE_DEMO_ROLES ?? "")
   .split(",")
   .map((r) => r.trim().toLowerCase())
   .filter(Boolean);
-const DEMO = ALL_DEMO.filter((d) => ROLES.length === 0 || ROLES.includes(d.label.toLowerCase()));
+const DEMO = ROLES.includes("none")
+  ? []
+  : ALL_DEMO.filter((d) => ROLES.length === 0 || ROLES.includes(d.label.toLowerCase()));
 
 export function LoginPage() {
   const [session, setSession] = useAtom(sessionAtom);
@@ -113,27 +115,29 @@ export function LoginPage() {
           {busy ? "Signing in…" : "Sign in"}
         </button>
 
-        <div className="border-t border-line pt-4 text-xs text-muted">
-          <p className="mb-2">
-            Demo accounts (password <code className="text-ink">{DEMO_PASSWORD}</code>):
-          </p>
-          <ul className="space-y-1">
-            {DEMO.map((d) => (
-              <li key={d.email}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEmail(d.email);
-                    setPassword(DEMO_PASSWORD);
-                  }}
-                  className="text-left hover:text-ink"
-                >
-                  <span className="text-accent">{d.label}</span> · {d.hint}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
+        {DEMO.length > 0 && (
+          <div className="border-t border-line pt-4 text-xs text-muted">
+            <p className="mb-2">
+              Demo accounts (password <code className="text-ink">{DEMO_PASSWORD}</code>):
+            </p>
+            <ul className="space-y-1">
+              {DEMO.map((d) => (
+                <li key={d.email}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEmail(d.email);
+                      setPassword(DEMO_PASSWORD);
+                    }}
+                    className="text-left hover:text-ink"
+                  >
+                    <span className="text-accent">{d.label}</span> · {d.hint}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </form>
     </main>
   );

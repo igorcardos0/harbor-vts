@@ -75,8 +75,11 @@ def users_from_env(roles: str | None) -> tuple[tuple[str, str], ...]:
     """Limit the seeded accounts to the given roles (comma separated). Empty or None means all.
 
     A public demo seeds only `viewer`: nobody should get admin with a published password.
+    `none` seeds no account at all.
     """
     wanted = {r.strip() for r in (roles or "").split(",") if r.strip()}
+    if wanted == {"none"}:  # accounts are created by hand with `python -m harbor_api.create_user`
+        return ()
     return tuple(u for u in USERS if not wanted or u[1] in wanted)
 
 
