@@ -942,6 +942,28 @@
         ]
       }
     },
+    "/auth/guest": {
+      "post": {
+        "description": "A short read-only session for visitors: role `viewer`, no row in `users`.\n\nOff unless GUEST_LOGIN=true. The token cannot do more than any viewer can, and it expires in\n`guest_ttl_hours`, so there is nothing to clean up and no password to share.",
+        "operationId": "guest_login_auth_guest_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Guest Login",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/auth/login": {
       "post": {
         "operationId": "login_auth_login_post",

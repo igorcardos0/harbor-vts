@@ -1,7 +1,7 @@
 import { useAtom } from "jotai";
 import { useState, type FormEvent } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
-import { ApiError, login } from "../../shared/lib/apiClient";
+import { ApiError, guestLogin, login } from "../../shared/lib/apiClient";
 import { persist, sessionAtom, toSession } from "./session";
 
 const ALL_DEMO = [
@@ -13,6 +13,8 @@ const ALL_DEMO = [
 // A public build lists only the accounts the server seeds (VITE_DEMO_ROLES=viewer).
 // The password shown for the demo accounts; public builds set VITE_DEMO_PASSWORD to the seeded one.
 const DEMO_PASSWORD = String(import.meta.env.VITE_DEMO_PASSWORD ?? "harbor-dev");
+// Public builds offer a one-click, read-only visit (the API must run with GUEST_LOGIN=true).
+const GUEST = String(import.meta.env.VITE_GUEST_LOGIN ?? "") === "true";
 const ROLES = String(import.meta.env.VITE_DEMO_ROLES ?? "")
   .split(",")
   .map((r) => r.trim().toLowerCase())
@@ -31,12 +33,11 @@ export function LoginPage() {
 
   if (session) return <Navigate to="/" replace />;
 
-  async function submit(event: FormEvent) {
-    event.preventDefault();
+  async function enter(request: () => ReturnType<typeof login>, wrongCredentials: string) {
     setBusy(true);
     setError(null);
     try {
-      const next = toSession(await login(email, password));
+      const next = toSession(await request());
       persist(next);
       setSession(next);
       navigate("/", { replace: true });
@@ -44,7 +45,7 @@ export function LoginPage() {
       setError(
         e instanceof ApiError
           ? e.status === 401
-            ? "Wrong e-mail or password."
+            ? wrongCredentials
             : e.status === 429
               ? "Too many attempts. Wait a minute and try again."
               : e.message
@@ -54,6 +55,12 @@ export function LoginPage() {
       setBusy(false);
     }
   }
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    return enter(() => login(email, password), "Wrong e-mail or password.");
+  };
+  const visit = () => enter(guestLogin, "Guest access is not available.");
 
   return (
     <main className="grid min-h-full place-items-center bg-[radial-gradient(ellipse_at_top,#12304a,#08121d_70%)] p-4">
@@ -114,6 +121,20 @@ export function LoginPage() {
         >
           {busy ? "Signing in…" : "Sign in"}
         </button>
+
+        {GUEST && (
+          <div className="space-y-2 border-t border-line pt-4 text-xs text-muted">
+            <button
+              type="button"
+              onClick={visit}
+              disabled={busy}
+              className="w-full rounded-md border border-accent px-3 py-2 text-sm font-medium text-accent transition hover:bg-accent/10 disabled:opacity-60"
+            >
+              Continue as guest
+            </button>
+            <p>Read-only visit, no account needed. The session lasts two hours.</p>
+          </div>
+        )}
 
         {DEMO.length > 0 && (
           <div className="border-t border-line pt-4 text-xs text-muted">

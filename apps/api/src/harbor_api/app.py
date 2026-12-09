@@ -76,6 +76,7 @@ def create_app(
     state: Any = app.state
     state.settings, state.engine, state.hub = settings, engine, hub
     state.login_limiter = RateLimiter(limit=10, window=60)
+    state.guest_limiter = RateLimiter(limit=30, window=60)
     register_gauge("harbor_api_ws_clients", "Open WebSocket connections.", lambda: hub.clients)
     register_gauge(
         "harbor_api_feed_messages_per_second",

@@ -14,6 +14,7 @@ x-python: &python
     JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET}
     CORS_ORIGINS: ${CORS_ORIGINS:-}
     SIM_VESSELS: ${SIM_VESSELS:-40}
+    GUEST_LOGIN: ${GUEST_LOGIN:-false}
   depends_on:
     kafka-init:
       condition: service_completed_successfully
@@ -121,6 +122,7 @@ services:
       args:
         VITE_DEMO_ROLES: ${SEED_ROLES:-viewer}
         VITE_DEMO_PASSWORD: ${SEED_PASSWORD}
+        VITE_GUEST_LOGIN: ${GUEST_LOGIN:-false}
     restart: unless-stopped
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:-:80}

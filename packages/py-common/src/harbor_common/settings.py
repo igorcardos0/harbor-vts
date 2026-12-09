@@ -37,6 +37,9 @@ class Settings(BaseSettings):
     # API
     jwt_secret: SecretStr = SecretStr("change-me")
     jwt_ttl_hours: int = Field(default=8, ge=1, le=72)  # one shift
+    # Public read-only sessions (`POST /auth/guest`) so visitors can look around without an account.
+    guest_login: bool = False
+    guest_ttl_hours: int = Field(default=2, ge=1, le=24)
     ws_flush_ms: int = Field(default=1000, ge=50, le=10_000)
     # Comma separated origins allowed to call the API from a browser (the Vite dev server).
     cors_origins: str = "http://localhost:5173"

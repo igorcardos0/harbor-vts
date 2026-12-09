@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import secrets
 from datetime import timedelta
 
 from fastapi import APIRouter, Depends, Request
@@ -55,6 +56,33 @@ async def login(
         access_token=token,
         expires_in=int(ttl.total_seconds()),
         user=UserOut(id=user.id, email=user.email, role=user.role),  # type: ignore[arg-type]
+    )
+
+
+@router.post("/auth/guest", response_model=LoginResponse)
+async def guest_login(request: Request) -> LoginResponse:
+    """A short read-only session for visitors: role `viewer`, no row in `users`.
+
+    Off unless GUEST_LOGIN=true. The token cannot do more than any viewer can, and it expires in
+    `guest_ttl_hours`, so there is nothing to clean up and no password to share.
+    """
+    settings = request.app.state.settings
+    if not settings.guest_login:
+        raise problem(404, "Not found")
+    ip = request.client.host if request.client else "unknown"
+    wait = request.app.state.guest_limiter.check(ip)
+    if wait > 0:
+        raise problem(
+            429, detail="Too many requests. Try again later.", retry_after=str(int(wait) + 1)
+        )
+    ttl = timedelta(hours=settings.guest_ttl_hours)
+    user = User(id=f"guest-{secrets.token_hex(6)}", email="guest", role="viewer")
+    token = create_token(user, settings.jwt_secret.get_secret_value(), ttl)
+    log.info("guest_login", ip=ip)
+    return LoginResponse(
+        access_token=token,
+        expires_in=int(ttl.total_seconds()),
+        user=UserOut(id=user.id, email=user.email, role="viewer"),
     )
 
 
