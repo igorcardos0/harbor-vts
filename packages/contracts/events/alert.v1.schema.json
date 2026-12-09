@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://harbor-vts.local/contracts/events/alert.v1.schema.json",
+  "title": "alert.v1",
+  "description": "An alert was opened, updated or closed by the alert engine. Topic: alert.v1, key: dedup_key. The payload carries the engine's view of the alert; the database is the source of truth for acknowledgements.",
+  "allOf": [
+    { "$ref": "envelope.schema.json" },
+    {
+      "type": "object",
+      "properties": {
+        "event_type": { "const": "alert" },
+        "schema_version": { "const": 1 },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "alert_id", "dedup_key", "type", "severity", "state", "change",
+            "mmsi", "other_mmsi", "zone_id", "data", "opened_at", "updated_at"
+          ],
+          "properties": {
+            "alert_id": { "type": "string", "format": "uuid" },
+            "dedup_key": { "type": "string", "minLength": 1 },
+            "type": { "enum": ["zone_entry", "zone_exit", "speed_limit", "collision_risk", "ais_lost"] },
+            "severity": { "enum": ["info", "medium", "high"] },
+            "state": { "enum": ["open", "closed"] },
+            "change": { "enum": ["opened", "updated", "closed"] },
+            "mmsi": { "type": "integer", "minimum": 1, "maximum": 999999999 },
+            "other_mmsi": { "type": ["integer", "null"], "minimum": 1, "maximum": 999999999 },
+            "zone_id": { "type": ["string", "null"] },
+            "data": { "type": "object" },
+            "opened_at": { "type": "string" },
+            "updated_at": { "type": "string" }
+          }
+        }
+      }
+    }
+  ]
+}

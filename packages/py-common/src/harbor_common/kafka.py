@@ -57,7 +57,10 @@ class EventProducer:
     async def flush(self) -> None:
         await self._producer.flush()
 
-    async def publish(self, topic: str, envelope: Envelope) -> asyncio.Future[Any]:
+    async def publish(
+        self, topic: str, envelope: Envelope, *, key: str | None = None
+    ) -> asyncio.Future[Any]:
+        """`key` overrides the partition key (default: the MMSI); alert.v1 is keyed by dedup_key."""
         data = envelope.to_dict()
         if self._validate:
             validate_event(data)
@@ -65,7 +68,7 @@ class EventProducer:
         future: asyncio.Future[Any] = await self._producer.send(
             topic,
             value=value,
-            key=str(envelope.mmsi).encode("ascii"),
+            key=(key if key is not None else str(envelope.mmsi)).encode("ascii"),
             headers=[
                 ("event_id", envelope.event_id.encode("ascii")),
                 ("event_type", envelope.event_type.encode("ascii")),
