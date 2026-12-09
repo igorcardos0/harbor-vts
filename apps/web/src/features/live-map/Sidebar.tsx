@@ -1,5 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { useAtom, useSetAtom } from "jotai";
+import { useAtom, useAtomValue, useSetAtom } from "jotai";
+import type * as maplibregl from "maplibre-gl";
+import { sessionAtom } from "../auth/session";
+import { ZoneEditor } from "../zones/ZoneEditor";
 import { useEffect, useRef, useState } from "react";
 import { api, type SearchHit, type VesselDetail } from "../../shared/lib/apiClient";
 import {
@@ -20,7 +23,8 @@ function useDebounced<T>(value: T, ms: number): T {
   return v;
 }
 
-export function Sidebar() {
+export function Sidebar({ map }: { map: maplibregl.Map | null }) {
+  const session = useAtomValue(sessionAtom);
   const [query, setQuery] = useState("");
   const debounced = useDebounced(query.trim(), 250);
   const input = useRef<HTMLInputElement>(null);
@@ -167,6 +171,8 @@ export function Sidebar() {
           ))}
         </div>
       </fieldset>
+      {/* Only admins see the editor. The API still answers 403 to anyone else. */}
+      {session?.user.role === "admin" && <ZoneEditor map={map} />}
     </nav>
   );
 }

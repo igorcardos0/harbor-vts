@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAtom, useSetAtom } from "jotai";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type * as maplibregl from "maplibre-gl";
 import { persist, sessionAtom } from "../auth/session";
 import { useActiveAlerts } from "../alerts/AlertsPanel";
 import { toastsAtom } from "../alerts/alertsStore";
@@ -20,6 +21,7 @@ const MAX_AGE_S = 30 * 60;
 export function ConsolePage() {
   const [session, setSession] = useAtom(sessionAtom);
   const [bbox, setBbox] = useState<Bbox | null>(null);
+  const [map, setMap] = useState<maplibregl.Map | null>(null);
   const [selected] = useAtom(selectedMmsiAtom);
   const queryClient = useQueryClient();
   const setToasts = useSetAtom(toastsAtom);
@@ -107,8 +109,14 @@ export function ConsolePage() {
     <div className="flex h-full flex-col">
       <Header socket={socket} />
       <div className="relative flex-1">
-        <MapView zones={zones.data ?? null} trail={trail} cpaPairs={cpaPairs} onBbox={onBbox} />
-        <Sidebar />
+        <MapView
+          zones={zones.data ?? null}
+          trail={trail}
+          cpaPairs={cpaPairs}
+          onBbox={onBbox}
+          onMap={setMap}
+        />
+        <Sidebar map={map} />
         <Dock />
         <Toasts />
       </div>

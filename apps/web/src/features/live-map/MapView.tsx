@@ -34,9 +34,10 @@ interface Props {
   zones: GeoJSON.FeatureCollection | null;
   trail: [number, number][] | null;
   onBbox: (bbox: Bbox) => void;
+  onMap?: (map: maplibregl.Map | null) => void;
 }
 
-export function MapView({ zones, trail, cpaPairs, onBbox }: Props) {
+export function MapView({ zones, trail, cpaPairs, onBbox, onMap }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const setSelected = useSetAtom(selectedMmsiAtom);
@@ -56,11 +57,13 @@ export function MapView({ zones, trail, cpaPairs, onBbox }: Props) {
     trail,
     cpaPairs,
   });
+  const onMapRef = useRef(onMap);
   const onBboxRef = useRef(onBbox);
   // "Latest value" refs are updated after each render, never during it.
   useEffect(() => {
     live.current = { selected, hiddenGroups, showStopped, layerToggles, zones, trail, cpaPairs };
     onBboxRef.current = onBbox;
+    onMapRef.current = onMap;
   });
 
   useEffect(() => {
@@ -73,6 +76,7 @@ export function MapView({ zones, trail, cpaPairs, onBbox }: Props) {
       attributionControl: { compact: true },
     });
     mapRef.current = map;
+    onMapRef.current?.(map);
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: false }), "bottom-right");
     map.addControl(new maplibregl.ScaleControl({ unit: "nautical" }), "bottom-left");
 
@@ -150,6 +154,7 @@ export function MapView({ zones, trail, cpaPairs, onBbox }: Props) {
     return () => {
       cancelAnimationFrame(raf);
       clearTimeout(debounce);
+      onMapRef.current?.(null);
       map.remove();
       mapRef.current = null;
     };
