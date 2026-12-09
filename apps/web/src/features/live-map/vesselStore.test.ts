@@ -91,3 +91,16 @@ describe("VesselStore", () => {
     expect(performance.now() - start).toBeLessThan(200);
   });
 });
+
+describe("replaceAll (playback)", () => {
+  it("replaces everything and accepts times older than before", () => {
+    const store = new VesselStore();
+    store.upsertPositions([{ mmsi: 1, lat: 1, lon: 1, t: 200 }]);
+    store.replaceAll([{ mmsi: 2, lat: 2, lon: 2, t: 100, name: "B" }]);
+    expect(store.get(1)).toBeUndefined();
+    expect(store.get(2)?.name).toBe("B");
+    store.replaceAll([{ mmsi: 2, lat: 3, lon: 3, t: 50 }]);
+    expect(store.get(2)?.t).toBe(50);
+    expect(store.size).toBe(1);
+  });
+});

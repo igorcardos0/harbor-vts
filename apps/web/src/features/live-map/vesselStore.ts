@@ -111,6 +111,31 @@ export class VesselStore {
     return removed;
   }
 
+  /**
+   * Replace everything at once (playback). Unlike `upsertPositions` it accepts older times: the
+   * user can drag the timeline backwards.
+   */
+  replaceAll(items: readonly PositionItem[], now: number = performance.now()): void {
+    this.vessels.clear();
+    for (const item of items) {
+      this.vessels.set(item.mmsi, {
+        mmsi: item.mmsi,
+        lat: item.lat,
+        lon: item.lon,
+        sog: item.sog ?? null,
+        cog: item.cog ?? null,
+        hdg: item.hdg ?? null,
+        st: item.st ?? null,
+        t: item.t,
+        rxAt: now,
+        name: item.name ?? null,
+        grp: item.grp ?? null,
+        len: item.len ?? null,
+      });
+    }
+    this.touch();
+  }
+
   clear(): void {
     this.vessels.clear();
     this.touch();

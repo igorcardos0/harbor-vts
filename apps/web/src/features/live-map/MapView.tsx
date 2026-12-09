@@ -35,9 +35,11 @@ interface Props {
   trail: [number, number][] | null;
   onBbox: (bbox: Bbox) => void;
   onMap?: (map: maplibregl.Map | null) => void;
+  /** false in playback, where positions are already interpolated. */
+  extrapolate?: boolean;
 }
 
-export function MapView({ zones, trail, cpaPairs, onBbox, onMap }: Props) {
+export function MapView({ zones, trail, cpaPairs, onBbox, onMap, extrapolate = true }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const setSelected = useSetAtom(selectedMmsiAtom);
@@ -56,12 +58,22 @@ export function MapView({ zones, trail, cpaPairs, onBbox, onMap }: Props) {
     zones,
     trail,
     cpaPairs,
+    extrapolate,
   });
   const onMapRef = useRef(onMap);
   const onBboxRef = useRef(onBbox);
   // "Latest value" refs are updated after each render, never during it.
   useEffect(() => {
-    live.current = { selected, hiddenGroups, showStopped, layerToggles, zones, trail, cpaPairs };
+    live.current = {
+      selected,
+      hiddenGroups,
+      showStopped,
+      layerToggles,
+      zones,
+      trail,
+      cpaPairs,
+      extrapolate,
+    };
     onBboxRef.current = onBbox;
     onMapRef.current = onMap;
   });
@@ -132,6 +144,7 @@ export function MapView({ zones, trail, cpaPairs, onBbox, onMap }: Props) {
       const vessels = buildRenderVessels(vesselStore, now, {
         hiddenGroups: s.hiddenGroups,
         showStopped: s.showStopped,
+        extrapolate: s.extrapolate,
       });
       const selectedVessel =
         s.selected == null ? null : (vessels.find((v) => v.mmsi === s.selected) ?? null);

@@ -5,6 +5,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { LoginPage } from "../features/auth/LoginPage";
 import { persist, sessionAtom } from "../features/auth/session";
 import { ConsolePage } from "../features/live-map/ConsolePage";
+import { PlaybackPage } from "../features/playback/PlaybackPage";
 import { ApiError, setUnauthorizedHandler } from "../shared/lib/apiClient";
 
 const queryClient = new QueryClient({
@@ -44,6 +45,14 @@ export function App() {
             element={
               <Protected>
                 <ConsolePage />
+              </Protected>
+            }
+          />
+          <Route
+            path="/playback"
+            element={
+              <Protected>
+                <PlaybackPage />
               </Protected>
             }
           />

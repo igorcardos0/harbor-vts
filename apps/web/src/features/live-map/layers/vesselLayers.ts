@@ -25,6 +25,8 @@ export interface RenderVessel {
 export interface Filters {
   hiddenGroups: ReadonlySet<string>;
   showStopped: boolean;
+  /** Dead reckoning on (live, the default) or off (playback). */
+  extrapolate?: boolean;
 }
 
 /**
@@ -41,7 +43,11 @@ export function buildRenderVessels(
     if (filters.hiddenGroups.has(groupOf(v.grp))) continue;
     const stopped = v.sog == null || v.sog < STOPPED_KN;
     if (stopped && !filters.showStopped) continue;
-    const p = project(v.lat, v.lon, v.sog, v.cog, (nowMs - v.rxAt) / 1000);
+    // Playback already interpolates between real samples: extrapolating on top would double-move.
+    const p =
+      filters.extrapolate === false
+        ? { lat: v.lat, lon: v.lon }
+        : project(v.lat, v.lon, v.sog, v.cog, (nowMs - v.rxAt) / 1000);
     const heading = v.hdg ?? v.cog ?? 0;
     out.push({
       mmsi: v.mmsi,
