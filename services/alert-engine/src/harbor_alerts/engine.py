@@ -30,6 +30,11 @@ from harbor_alerts.model import (
     alert_id,
 )
 
+# Close passes are normal in confined waters (a channel, an anchorage, alongside a berth): the
+# collision rule is not applied between two vessels that are both in such an area. The speed and
+# zone rules still apply there.
+CONFINED_KINDS = frozenset({"channel", "anchorage", "berth"})
+
 
 @dataclass(frozen=True, slots=True)
 class Config:
@@ -53,6 +58,7 @@ class Config:
 class _Vessel:
     p: Position
     inside: set[str] = field(default_factory=set)  # restricted zones it is currently in
+    confined: bool = False  # inside a channel, anchorage or berth right now
     over_limit: dict[str, int] = field(default_factory=dict)  # zone id -> consecutive readings
 
 
@@ -101,8 +107,11 @@ class AlertEngine:
 
         changes: list[Change] = []
         point = Point(p.lon, p.lat)
+        state.confined = False
         for zone in self._zones:
             inside = bool(zone.geometry.contains(point))
+            if inside and zone.kind in CONFINED_KINDS:
+                state.confined = True
             if zone.kind == "restricted":
                 changes += self._zone_events(state, zone, inside, p.t)
             if zone.speed_limit_kn is not None:
@@ -189,12 +198,15 @@ class AlertEngine:
                         for b in grid.get((row + dr, col + dc), ()):
                             if a.p.mmsi >= b.p.mmsi:
                                 continue
-                            changes += self._check_pair(a.p, b.p, now, search_m)
+                            changes += self._check_pair(a, b, now, search_m)
         return changes
 
-    def _check_pair(self, a: Position, b: Position, now: datetime, search_m: float) -> list[Change]:
+    def _check_pair(self, va: _Vessel, vb: _Vessel, now: datetime, search_m: float) -> list[Change]:
+        a, b = va.p, vb.p
         cfg = self.cfg
         if distance_m(a.lat, a.lon, b.lat, b.lon) > search_m:
+            return []
+        if va.confined and vb.confined:
             return []
         assert a.sog_kn is not None and a.cog_deg is not None  # filtered by the grid
         assert b.sog_kn is not None and b.cog_deg is not None

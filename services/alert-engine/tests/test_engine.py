@@ -306,3 +306,27 @@ def test_two_alerts_at_once_from_a_crowded_scene_stay_independent() -> None:
     changes = head_on(engine, 0, gap_nm=4.0, cpa_offset_nm=0.1)
     changes += engine.on_position(pos(3, 0, *OUTSIDE, sog=0))  # OUTSIDE is inside this zone
     assert sorted(c.alert.type for c in changes) == ["collision_risk", "zone_entry"]
+
+
+# -- confined waters ---------------------------------------------------------------------------
+
+
+def test_no_collision_alert_when_both_vessels_are_in_a_channel() -> None:
+    engine = AlertEngine()
+    engine.set_zones([zone(kind="channel", bounds=(-46.4, -24.2, -46.2, -23.8))])
+    assert head_on(engine, 0, gap_nm=4.0, cpa_offset_nm=0.1) == []
+
+
+def test_a_vessel_in_the_channel_and_one_outside_still_raise_the_alert() -> None:
+    engine = AlertEngine()
+    # the channel only covers the southern vessel: the other one is in open water
+    engine.set_zones([zone(kind="channel", bounds=(-46.4, -24.2, -46.2, -23.99))])
+    changes = head_on(engine, 0, gap_nm=4.0, cpa_offset_nm=0.1)
+    assert [c.alert.type for c in changes] == ["collision_risk"]
+
+
+def test_the_speed_rule_still_applies_in_confined_waters() -> None:
+    engine = AlertEngine()
+    engine.set_zones([zone(kind="channel", limit=10.0)])
+    engine.on_position(pos(7, 0, *INSIDE, sog=18))
+    assert kinds(engine.on_position(pos(7, 10, *INSIDE, sog=18))) == [("opened", "speed_limit")]
