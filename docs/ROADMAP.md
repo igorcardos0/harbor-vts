@@ -1,0 +1,91 @@
+# Roadmap — Harbor VTS
+
+Checklist dos marcos do projeto. Cada item vira um commit; ao fechar um marco o README é atualizado e a suíte completa roda.
+
+---
+
+## M0 — Fundação
+- [ ] Repo clonado em `projetos/harbor-vts`, git configurado como `igorcardos0`
+- [ ] Estrutura de pastas (ver `docs/ARQUITETURA.md`), `.gitignore`, `.editorconfig`, `.env.example`
+- [ ] Workspace `uv` (raiz + `packages/py-common`) e `pnpm` em `apps/web`
+- [ ] `infra/docker-compose.yml` com Kafka (KRaft), kafka-init (tópicos), PostGIS e kafka-ui
+- [ ] `Makefile` com `up`, `down`, `logs`, `lint`, `test`
+- [ ] CI com lint vazio passando
+- [ ] ADRs 0001–0003 copiados para `docs/adr`
+
+## M1 — Ingestão
+- [ ] `py-common`: envelope, settings (pydantic-settings), logging JSON, producer Kafka
+- [ ] Simulador determinístico (seed, N navios, rotas de Santos, mensagens tipo 1/5, cenários forçados de colisão, velocidade e perda de sinal)
+- [ ] Cliente AISStream com reconexão e backoff (ativado por `AIS_SOURCE=aisstream`)
+- [ ] Publicação em `ais.raw.v1` com chave = MMSI e `event_id` determinístico
+- [ ] Testes: event_id estável, simulador reproduzível com a mesma seed
+- [ ] `make sim` funcionando e mensagens visíveis no kafka-ui
+
+## M2 — Processamento e persistência
+- [ ] Alembic + migração inicial (vessels, vessel_last_position, positions particionada, zones, alerts, users)
+- [ ] Job de partições (criar as futuras e dropar as com mais de 7 dias)
+- [ ] Consumer `processor` com commit manual de offset
+- [ ] Normalização (valores indisponíveis → null, unidades)
+- [ ] Insert idempotente + upsert condicional da última posição
+- [ ] Publicação de `vessel.position.v1` e `vessel.static.v1`
+- [ ] Retentativa com tenacity + DLQ com headers
+- [ ] Script `reprocess_dlq.py` + `make reprocess-dlq`
+- [ ] Testes de integração (testcontainers) de todos os casos do `docs/TESTES.md` › Processor
+- [ ] `EXPLAIN ANALYZE` das consultas principais em `docs/perf/consultas.md`
+
+## M3 — API
+- [ ] FastAPI base, `/health`, `/ready`, problem+json, logging com correlation id
+- [ ] Auth JWT + perfis + seeds de usuários
+- [ ] Rotas de vessels, search, track, zones (GeoJSON), alerts, stats
+- [ ] Consumer de broadcast + `/ws/live` com subscribe por bbox, flush de 1 s e descarte para cliente lento
+- [ ] Exportar OpenAPI para `packages/contracts` + checagem no CI
+- [ ] Testes de rotas, perfis e WebSocket
+
+## M4 — Front: mapa ao vivo
+- [ ] Vite + React + TS strict, Tailwind, Radix, Jotai, TanStack Query, React Router
+- [ ] Tipos gerados do OpenAPI
+- [ ] Tela de login e rota protegida
+- [ ] MapLibre + estilo escuro + camada OpenSeaMap
+- [ ] `vesselStore` fora do React + WebSocket + laço por `requestAnimationFrame`
+- [ ] `IconLayer` com rotação e cor por tipo, `TextLayer` por zoom, seleção por clique
+- [ ] Dead reckoning entre frames
+- [ ] Painel do navio + busca + filtros
+- [ ] Cabeçalho com estatísticas
+- [ ] Testes Vitest (store, format, deadReckoning, VesselPanel)
+- [ ] Medir FPS com 300 / 2.000 navios e anotar em `docs/perf/frontend.md`
+- [ ] **GIF do mapa ao vivo no README**
+
+## M5 — Alertas e zonas
+- [ ] Serviço `alert-engine` (estado em memória por navio + grid espacial para pares candidatos)
+- [ ] Regras: entrada/saída de zona, velocidade (2 leituras), CPA/TCPA, perda de sinal
+- [ ] Deduplicação, atualização e fechamento automático
+- [ ] Publicação em `alert.v1` + gravação em `alerts`
+- [ ] Front: lista de alertas, toast, linha de CPA no mapa, botão de reconhecer (operator+)
+- [ ] Front admin: desenhar e editar zonas com terra-draw
+- [ ] Seeds das zonas de Santos
+- [ ] Testes do `docs/TESTES.md` › Alert engine
+
+## M6 — Playback
+- [ ] Endpoint `/playback` com `date_bin` + `DISTINCT ON`
+- [ ] Front: timeline, play/pause, velocidades, arrastar, interpolação entre quadros
+- [ ] Teste E2E do playback
+
+## M7 — Qualidade e desempenho
+- [ ] Suíte Playwright completa (`docs/TESTES.md` › E2E) rodando no CI
+- [ ] Storybook com os componentes de `shared/ui` (temas claro e escuro)
+- [ ] k6: 500 clientes WS e ingestão de 5.000 msgs/s; resultados em `docs/perf/carga.md`
+- [ ] Métricas Prometheus em todos os serviços (+ Grafana opcional)
+- [ ] (Opcional) WebSocket + parse num Web Worker com transferables; medir o ganho
+- [ ] Seção "Performance" do README preenchida com números reais
+
+## M8 — Deploy e acabamento
+- [ ] Dockerfiles de produção (multi-stage, usuário não-root)
+- [ ] Deploy do back numa VPS com Compose + Caddy (HTTPS) em modo simulador
+- [ ] Deploy do web na Vercel
+- [ ] README final: GIF, diagrama, como rodar, decisões, números, link da demo e usuário de teste (viewer)
+- [ ] Projeto fixado no perfil do GitHub
+
+## M9 — Extras (opcional)
+- [ ] Citus: `positions` distribuída por mmsi + ADR com os trade-offs
+- [ ] Câmeras: player HLS de uma câmera pública de porto, aberto pelo painel da zona
+- [ ] Extrair `shared/ui` para o projeto **Operator UI Kit**

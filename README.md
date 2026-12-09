@@ -1,0 +1,51 @@
+# Harbor VTS
+
+Real-time maritime traffic monitoring, in the style of a VTS (Vessel Traffic Service) console.
+Ingests AIS data, processes it through Kafka, stores it in PostgreSQL/PostGIS and shows vessels, alerts and playback on a web map.
+
+> 🚧 Em construção. Veja o progresso em [`docs/ROADMAP.md`](docs/ROADMAP.md).
+
+<!-- Coloque aqui um GIF do mapa ao vivo quando o marco M4 estiver pronto -->
+
+## Features
+- Live map with hundreds or thousands of vessels (MapLibre + deck.gl, WebGL)
+- AIS ingestion from AISStream or a built-in vessel simulator
+- Kafka pipeline with idempotent consumers, retries and dead-letter topic
+- Alerts: zone entry, speed limit, collision risk (CPA/TCPA)
+- Track playback over the last 24h
+- Role-based access (viewer, operator, admin)
+
+## Architecture
+```mermaid
+flowchart LR
+  A[AISStream WS] --> I[ingestor]
+  S[simulator] --> I
+  I -->|ais.raw.v1| K[(Kafka)]
+  K --> P[processor]
+  P -->|vessel.position.v1| K
+  P --> DB[(PostgreSQL + PostGIS)]
+  K --> AL[alert-engine]
+  AL -->|alert.v1| K
+  AL --> DB
+  K --> API[FastAPI REST + WebSocket]
+  DB --> API
+  API --> WEB[React + MapLibre + deck.gl]
+```
+
+## Stack
+Python 3.12 · FastAPI · asyncio · aiokafka · Kafka · PostgreSQL 16 + PostGIS · SQLAlchemy 2 · Alembic · React · TypeScript · Vite · MapLibre GL · deck.gl · TanStack Query · Jotai · Tailwind · Radix · Storybook · pytest · Vitest · Playwright · k6 · Docker · GitHub Actions
+
+## Running locally
+```bash
+cp .env.example .env
+make up        # infra + services + web
+make migrate
+make sim       # starts simulated traffic
+# open http://localhost:5173
+```
+
+## Technical decisions
+See [`docs/adr`](docs/adr).
+
+## Performance
+<!-- Preencher no marco M7: navios simultâneos, FPS, latência ponta a ponta, msgs/s -->
