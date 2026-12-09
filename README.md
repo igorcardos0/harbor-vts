@@ -133,3 +133,6 @@ Measured on a development machine (WSL2, Docker, everything on one host), single
 | Map, 300 / 2,000 / 5,000 vessels | 113 / 105 / 110 FPS on the page, feed updating every second ([details](docs/perf/frontend.md)) |
 
 Query plans and the two index problems they exposed: [`docs/perf/consultas.md`](docs/perf/consultas.md).
+
+## Data and credits
+The simulated routes follow the real estuary of the Port of Santos. Land and water outlines come from OpenStreetMap (© OpenStreetMap contributors, ODbL) and are used only in a test that checks that no simulated vessel sails over land. Basemap tiles: CARTO / OpenStreetMap. Nautical marks: OpenSeaMap.
