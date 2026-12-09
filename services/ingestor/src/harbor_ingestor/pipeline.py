@@ -8,9 +8,10 @@ from collections.abc import Callable
 from datetime import datetime, timedelta
 from typing import Any, Protocol
 
-from harbor_common.envelope import Envelope, build_ais_raw
+from harbor_common.envelope import Envelope, Source, build_ais_raw
 from harbor_common.log import get_logger
-from harbor_ingestor.simulator import SimMessage, Simulator
+from harbor_ingestor.messages import AisMessage
+from harbor_ingestor.simulator import Simulator
 
 TOPIC_AIS_RAW = "ais.raw.v1"
 
@@ -24,10 +25,10 @@ class Publisher(Protocol):
     async def publish(self, topic: str, envelope: Envelope) -> asyncio.Future[Any]: ...
 
 
-def to_envelope(message: SimMessage) -> Envelope:
-    """Wrap a simulated AIS message in the standard envelope (deterministic event_id)."""
+def to_envelope(message: AisMessage, source: Source = "simulator") -> Envelope:
+    """Wrap an AIS message in the standard envelope (deterministic event_id)."""
     return build_ais_raw(
-        source="simulator",
+        source=source,
         mmsi=message.mmsi,
         occurred_at=message.occurred_at,
         msg_type=message.msg_type,

@@ -25,12 +25,11 @@ import math
 import random
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
-from typing import Any, Literal
+from typing import Any
 
 from harbor_ingestor import santos
 from harbor_ingestor.geo import KNOT_MS, NM_M, Route, destination
-
-MsgType = Literal["PositionReport", "ShipStaticData"]
+from harbor_ingestor.messages import AisMessage
 
 SCENARIO_COUNT = 4
 
@@ -53,16 +52,6 @@ STATUS_MOORED = 5
 SHIP_TYPE_PASSENGER = 60
 SHIP_TYPE_CARGO = 70
 SHIP_TYPE_TANKER = 80
-
-
-@dataclass(frozen=True)
-class SimMessage:
-    mmsi: int
-    occurred_at: datetime
-    msg_type: MsgType
-    raw: dict[str, Any]
-    lat: float | None
-    lon: float | None
 
 
 @dataclass(eq=False)
@@ -222,10 +211,10 @@ class Simulator:
     def now(self) -> datetime:
         return self._at(self._now_ms)
 
-    def advance_to(self, until: datetime) -> list[SimMessage]:
+    def advance_to(self, until: datetime) -> list[AisMessage]:
         """Return every message due up to (and including) the virtual instant `until`."""
         until_ms = int((until.astimezone(UTC) - self.start) / timedelta(milliseconds=1))
-        messages: list[SimMessage] = []
+        messages: list[AisMessage] = []
         while self._heap and self._heap[0][0] <= until_ms:
             time_ms, _, idx, kind = heapq.heappop(self._heap)
             vessel = self._vessels[idx]
@@ -249,7 +238,7 @@ class Simulator:
         return self.start + timedelta(milliseconds=time_ms)
 
     # -- message building ---------------------------------------------------------------
-    def _position_message(self, v: _Vessel, t_ms: int) -> SimMessage:
+    def _position_message(self, v: _Vessel, t_ms: int) -> AisMessage:
         lat, lon, cog, sog, status = v.fix()
         moving = not v.stationary
         rng = v.rng
@@ -302,9 +291,9 @@ class Simulator:
                 }
             },
         }
-        return SimMessage(v.mmsi, when, "PositionReport", raw, lat_r, lon_r)
+        return AisMessage(v.mmsi, when, "PositionReport", raw, lat_r, lon_r)
 
-    def _static_message(self, v: _Vessel, t_ms: int) -> SimMessage:
+    def _static_message(self, v: _Vessel, t_ms: int) -> AisMessage:
         when = self._at(t_ms)
         bow = round(v.length_m * 0.6)
         port = v.beam_m // 2
@@ -347,7 +336,7 @@ class Simulator:
                 }
             },
         }
-        return SimMessage(v.mmsi, when, "ShipStaticData", raw, None, None)
+        return AisMessage(v.mmsi, when, "ShipStaticData", raw, None, None)
 
     # -- fleet construction -------------------------------------------------------------
     def _eta(self, rng: random.Random) -> datetime:

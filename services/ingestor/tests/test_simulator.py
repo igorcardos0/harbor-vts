@@ -10,28 +10,29 @@ import pytest
 from harbor_common.contracts import validate_event
 from harbor_common.envelope import build_ais_raw
 from harbor_ingestor.geo import KNOT_MS, NM_M
-from harbor_ingestor.simulator import SCENARIO_COUNT, SimMessage, Simulator
+from harbor_ingestor.messages import AisMessage
+from harbor_ingestor.simulator import SCENARIO_COUNT, Simulator
 
 START = datetime(2026, 12, 9, 12, 0, 0, tzinfo=UTC)
 
 
-def run(seed: int = 42, vessels: int = 300, seconds: int = 1800) -> list[SimMessage]:
+def run(seed: int = 42, vessels: int = 300, seconds: int = 1800) -> list[AisMessage]:
     return Simulator(seed=seed, vessels=vessels, start=START).advance_to(
         START + timedelta(seconds=seconds)
     )
 
 
 def by_name(
-    messages: list[SimMessage], name: str, msg_type: str = "PositionReport"
-) -> list[SimMessage]:
+    messages: list[AisMessage], name: str, msg_type: str = "PositionReport"
+) -> list[AisMessage]:
     return [m for m in messages if m.raw["MetaData"]["ShipName"] == name and m.msg_type == msg_type]
 
 
-def elapsed(message: SimMessage) -> float:
+def elapsed(message: AisMessage) -> float:
     return (message.occurred_at - START).total_seconds()
 
 
-def position(message: SimMessage) -> dict[str, float]:
+def position(message: AisMessage) -> dict[str, float]:
     return message.raw["Message"]["PositionReport"]  # type: ignore[no-any-return]
 
 
@@ -50,7 +51,7 @@ def test_output_does_not_depend_on_how_time_is_sliced() -> None:
     whole = run(seconds=1200)
 
     sim = Simulator(seed=42, vessels=300, start=START)
-    sliced: list[SimMessage] = []
+    sliced: list[AisMessage] = []
     for second in range(7, 1207, 7):  # 7 s slices, ending past the 1200 s mark
         sliced.extend(sim.advance_to(START + timedelta(seconds=second)))
     sliced = [m for m in sliced if elapsed(m) <= 1200]
@@ -235,7 +236,7 @@ def _enu(lat: float, lon: float, lat0: float, lon0: float) -> tuple[float, float
     )
 
 
-def _cpa_tcpa(a: SimMessage, b: SimMessage) -> tuple[float, float]:
+def _cpa_tcpa(a: AisMessage, b: AisMessage) -> tuple[float, float]:
     """CPA (NM) and TCPA (min) from two position reports, as in docs/DOMINIO.md."""
     pa, pb = position(a), position(b)
     lat0, lon0 = pa["Latitude"], pa["Longitude"]
@@ -270,7 +271,7 @@ def test_collision_pair_really_gets_close() -> None:
     a_reports = by_name(messages, "SIM-COLLISION-A")
     b_reports = by_name(messages, "SIM-COLLISION-B")
 
-    def nearest_b(a: SimMessage) -> SimMessage:
+    def nearest_b(a: AisMessage) -> AisMessage:
         return min(b_reports, key=lambda b: abs(elapsed(b) - elapsed(a)))
 
     separations = []
