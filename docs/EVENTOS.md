@@ -34,6 +34,9 @@
 ```json
 { "msg_type": "PositionReport", "raw": { } }
 ```
+`raw` é a mensagem no formato da AISStream (`MessageType`, `MetaData`, `Message.<tipo>`), seja ela real ou do simulador. `msg_type` aceita `PositionReport` e `ShipStaticData`.
+
+**Atenção ao ler `raw`:** só os campos de `Message.<tipo>` são documentados pela AISStream (`Latitude`, `Longitude`, `Sog`, `Cog`, `TrueHeading`, `NavigationalStatus`, `UserID`...). O bloco `MetaData` não tem formato documentado (a capitalização de `latitude`/`longitude` e o formato de `time_utc` vêm da observação do feed). O `processor` deve ler a posição de `Message.PositionReport` e tratar `MetaData` como opcional. Os valores "indisponível" também não são documentados pela AISStream; usar os do padrão ITU-R M.1371 (lat 91, lon 181, SOG 102,3, COG 360, heading 511) e confirmar com dados reais.
 ### `vessel.position.v1` → payload
 ```json
 {
