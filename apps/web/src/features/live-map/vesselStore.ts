@@ -130,3 +130,8 @@ export class VesselStore {
 
 /** The app-wide instance. Tests create their own. */
 export const vesselStore = new VesselStore();
+
+// Dev-only handle used by the performance measurements in docs/perf/frontend.md.
+if (import.meta.env.DEV) {
+  (window as unknown as { __vesselStore: VesselStore }).__vesselStore = vesselStore;
+}

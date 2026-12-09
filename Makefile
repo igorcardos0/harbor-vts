@@ -5,7 +5,7 @@ COMPOSE := docker compose -f infra/docker-compose.yml $(if $(wildcard .env),--en
 
 .DEFAULT_GOAL := help
 
-.PHONY: help up down logs ps migrate seed api openapi perf processor reprocess-dlq sim live lint test test-py test-web
+.PHONY: help up down logs ps migrate seed api web openapi perf processor reprocess-dlq sim live lint test test-py test-web
 
 help: ## List available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "} {printf "  %-10s %s\n", $$1, $$2}'
@@ -31,6 +31,10 @@ seed: ## Create the dev users (admin/operator/viewer @harbor.local, password har
 
 api: ## Run the API at http://localhost:8000 (docs at /docs); needs `make up`, `make migrate`, `make seed`
 	KAFKA_BOOTSTRAP=localhost:9094 DATABASE_URL=$(DB_URL) JWT_SECRET=dev-only-secret-change-me-0123456789 uv run python -m harbor_api
+
+web: ## Run the web console at http://localhost:5173 (needs `make api`)
+	pnpm --dir apps/web install --frozen-lockfile
+	pnpm --dir apps/web run dev
 
 openapi: ## Regenerate packages/contracts/openapi.json from the code
 	uv run python apps/api/scripts/export_openapi.py

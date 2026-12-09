@@ -43,18 +43,18 @@ Checklist dos marcos do projeto. Cada item vira um commit; ao fechar um marco o 
 - [x] Testes de rotas, perfis e WebSocket
 
 ## M4 — Front: mapa ao vivo
-- [ ] Vite + React + TS strict, Tailwind, Radix, Jotai, TanStack Query, React Router
-- [ ] Tipos gerados do OpenAPI
-- [ ] Tela de login e rota protegida
-- [ ] MapLibre + estilo escuro + camada OpenSeaMap
-- [ ] `vesselStore` fora do React + WebSocket + laço por `requestAnimationFrame`
-- [ ] `IconLayer` com rotação e cor por tipo, `TextLayer` por zoom, seleção por clique
-- [ ] Dead reckoning entre frames
-- [ ] Painel do navio + busca + filtros
-- [ ] Cabeçalho com estatísticas
-- [ ] Testes Vitest (store, format, deadReckoning, VesselPanel)
-- [ ] Medir FPS com 300 / 2.000 navios e anotar em `docs/perf/frontend.md`
-- [ ] **GIF do mapa ao vivo no README**
+- [x] Vite + React + TS strict, Tailwind, Radix, Jotai, TanStack Query, React Router
+- [x] Tipos gerados do OpenAPI (`pnpm run types`)
+- [x] Tela de login e rota protegida
+- [x] MapLibre + estilo escuro + camada OpenSeaMap
+- [x] `vesselStore` fora do React + WebSocket + laço por `requestAnimationFrame`
+- [x] `IconLayer` com rotação e cor por tipo, `TextLayer` por zoom, seleção por clique
+- [x] Dead reckoning entre frames
+- [x] Painel do navio + busca + filtros
+- [x] Cabeçalho com estatísticas
+- [x] Testes Vitest (store, format, deadReckoning, VesselPanel)
+- [x] Medir FPS com 300 / 2.000 navios e anotar em `docs/perf/frontend.md`
+- [ ] **GIF do mapa ao vivo no README** (por enquanto o README usa uma captura de tela, `docs/img/console.jpg`; o GIF entra quando o M5 trouxer os alertas na tela)
 
 ## M5 — Alertas e zonas
 - [ ] Serviço `alert-engine` (estado em memória por navio + grid espacial para pares candidatos)

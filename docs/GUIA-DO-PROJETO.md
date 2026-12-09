@@ -13,7 +13,7 @@ fonte AIS ──► ingestor ──► Kafka (ais.raw.v1) ──► processor �
  Digitraffic)
 ```
 
-Hoje (fim do M3) existe até a API: fonte → ingestor → Kafka → processor → PostgreSQL/PostGIS → API (REST e WebSocket). O mapa (M4) ainda não existe.
+Hoje (fim do M4) existe o caminho inteiro até a tela: fonte → ingestor → Kafka → processor → PostgreSQL/PostGIS → API (REST e WebSocket) → mapa no navegador. Faltam os alertas (M5), o playback (M6) e o acabamento (M7).
 
 ## Como ver funcionando hoje
 
@@ -24,13 +24,14 @@ make live                       # ou: tráfego REAL do Golfo da Finlândia
 make migrate                    # cria as tabelas no banco
 make processor                  # lê o Kafka e grava no banco (em outro terminal)
 make seed && make api           # usuários de teste, zonas de Santos e a API em http://localhost:8000
+make web                        # o mapa em http://localhost:5173 (outro terminal)
 ```
 
 Para ver:
 - http://localhost:8080 → Topics → `ais.raw.v1` (o que entra), `vessel.position.v1` (o que o processor limpou) e `ais.raw.v1.dlq` (o que foi rejeitado);
 - o banco, com `docker exec -it harbor-postgres psql -U harbor -d harbor`, por exemplo `SELECT name, sog_kn, ts FROM vessels JOIN vessel_last_position USING (mmsi) LIMIT 10;`.
 
-Para a API, a tela é a documentação interativa em http://localhost:8000/docs (faça login com `operator@harbor.local` / `harbor-dev`, clique em Authorize e teste as rotas). O mapa só chega no M4.
+Para a API, a tela é a documentação interativa em http://localhost:8000/docs (faça login com `operator@harbor.local` / `harbor-dev`, clique em Authorize e teste as rotas). 
 
 ---
 
@@ -238,3 +239,55 @@ Cria os três usuários de teste (senha `harbor-dev`, só para desenvolvimento) 
 - Hub (sem I/O): só a posição mais nova por navio, filtro por área, cliente lento, estático enviado uma vez e que sobrevive a um quadro descartado.
 - Feed com **Kafka real**, e a API subindo com o Kafka fora do ar.
 - Segurança: o ataque `alg: none`, token expirado, adulterado, de outro segredo e com perfil desconhecido.
+
+---
+
+## M4 — O mapa (front-end)
+
+### O que você vê e de onde vem cada coisa
+
+- **Tela de login** → `POST /auth/login`. As três contas de demonstração aparecem na própria tela (um clique preenche e-mail e senha), para quem abrir o projeto no portfólio entrar sem procurar documentação.
+- **Mapa escuro** (MapLibre) com o estilo CARTO *dark matter*, mais a camada de **marcas náuticas** do OpenSeaMap (boias, faróis, canais) por cima. Nenhum dos dois pede chave de acesso.
+- **Navios** (deck.gl): setas coloridas por tipo e giradas pelo rumo; navio parado vira um ponto. Zoom 13 ou mais mostra os nomes.
+- **Zonas**: o canal de acesso, o fundeadouro, a área restrita e os limites do porto, desenhados de `GET /zones`.
+- **Cabeçalho**: navios ativos, mensagens por segundo e alertas abertos (de `GET /stats`, a cada 5 s), relógio em UTC e o estado da conexão ao vivo.
+- **Barra lateral**: busca por nome/MMSI/IMO (tecla `/`), filtro por tipo de navio e liga/desliga das camadas.
+- **Painel do navio** (clique no navio): posição em graus e minutos decimais (`23°58.874'S 046°18.007'W`, o padrão da navegação), velocidade em nós, rumo, e os dados do cadastro. O rastro da última hora aparece no mapa.
+
+### Por que o mapa não trava (a regra mais importante)
+
+Se cada mensagem do WebSocket virasse um `setState`, o React tentaria re-renderizar tudo centenas de vezes por segundo. Por isso:
+
+1. As posições ficam num `Map` comum **fora do React** (`vesselStore.ts`). O WebSocket só escreve nele.
+2. **Um laço** (`requestAnimationFrame`) lê o `Map`, monta a lista de navios a desenhar e entrega ao deck.gl, que desenha na placa de vídeo.
+3. O React só cuida de painéis e botões, e relê o navio selecionado no máximo 1 vez por segundo.
+
+Resultado medido: 105 a 113 FPS na página com 300, 2.000 ou 5.000 navios (`docs/perf/frontend.md`).
+
+### Movimento suave (dead reckoning)
+
+O servidor manda uma posição por segundo. Entre duas, o navio é desenhado onde **deveria estar** pela velocidade e pelo rumo (`deadReckoning.ts`). Para não enganar o operador: no máximo 30 s de extrapolação (navio que parou de transmitir fica parado) e navio com menos de 0,5 nó não se mexe (o AIS oscila um pouco mesmo no cais).
+
+### Login e sessão
+
+O token vem do login, fica em memória e numa cópia no `localStorage`. Se a API responder 401 ou o WebSocket fechar com o código 4401 (token vencido), o app limpa a sessão e volta ao login. Os botões por perfil (por exemplo "reconhecer alerta", no M5) só aparecem para quem pode, mas **quem barra de verdade é a API**.
+
+### Como o front fala com a API em desenvolvimento
+
+O Vite encaminha `/api/*` e `/ws/*` para `localhost:8000`. O navegador só conhece uma origem, então não há CORS em desenvolvimento e o WebSocket usa o mesmo endereço da página.
+
+### Tipos gerados do contrato
+
+`pnpm --dir apps/web run types` gera `src/shared/types/api.d.ts` a partir de `packages/contracts/openapi.json`. Mudou a API → `make openapi` → o TypeScript acusa o que quebrou no front.
+
+### Testes do M4 (44)
+
+- `format`: coordenadas em graus/minutos (inclusive o caso de 60 minutos que não pode aparecer), nós, milhas náuticas, UTC.
+- `deadReckoning`: norte/leste/sul/oeste, limite de 30 s, navio parado, cruzamento da linha de data.
+- `vesselStore`: mensagem antiga não sobrescreve a nova, reenvio igual é inofensivo, nome do cadastro sobrevive às posições, rajada de 5.000 navios em menos de 200 ms.
+- Camadas: seta vs. ponto, rotação, filtros de tipo e de parados.
+- Painel do navio e login: mensagens de erro claras (senha errada, limite de tentativas, servidor fora do ar), sessão gravada.
+
+### O que ainda falta no front
+
+O GIF do mapa (entra com os alertas, no M5), o painel de alertas, o playback, o desenho de zonas pelo admin, Storybook e Playwright.

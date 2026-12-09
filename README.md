@@ -39,7 +39,9 @@ Python 3.12 · FastAPI · asyncio · aiokafka · Kafka · PostgreSQL 16 + PostGI
 
 Requirements: Docker with Compose, [uv](https://docs.astral.sh/uv/), Node 22+ and pnpm.
 
-Current state (milestone M3): AIS source → Kafka → processor → PostgreSQL/PostGIS → REST + WebSocket API. The web app (map) arrives in M4.
+Current state (milestone M4): AIS source → Kafka → processor → PostgreSQL/PostGIS → REST + WebSocket API → live map in the browser. Alerts and playback come next.
+
+![Operator console: live vessels around the Port of Santos](docs/img/console.jpg)
 
 ```bash
 cp .env.example .env
@@ -50,6 +52,7 @@ make seed                # dev users (admin/operator/viewer @harbor.local, passw
 make sim                 # simulated Santos traffic -> topic ais.raw.v1 (Ctrl+C to stop)
 make processor           # in another terminal: ais.raw.v1 -> PostgreSQL + vessel.position/static topics
 make api                 # in another terminal: http://localhost:8000 (interactive docs at /docs)
+make web                 # in another terminal: http://localhost:5173 (the map; sign in with a demo account)
 make lint
 make test
 make down                # keeps the data volumes
@@ -73,7 +76,7 @@ Try the API without a front end: open http://localhost:8000/docs, call `POST /au
 | `operator@harbor.local` | operator | + acknowledge alerts |
 | `admin@harbor.local` | admin | + create, edit and delete zones |
 
-Planned for the next milestone: the web app at http://localhost:5173 (M4). What each piece is for: [`docs/GUIA-DO-PROJETO.md`](docs/GUIA-DO-PROJETO.md).
+Open http://localhost:5173 and sign in (the demo accounts are one click away on the login page). Click a vessel to see its live data and its last-hour track; `/` focuses the search, `Esc` clears the selection. What each piece is for: [`docs/GUIA-DO-PROJETO.md`](docs/GUIA-DO-PROJETO.md).
 
 ### Data sources
 
@@ -118,5 +121,6 @@ Measured on a development machine (WSL2, Docker, everything on one host), single
 | Track of one vessel, 1 h, 2.6M rows in `positions` | 0.69 ms (85 ms without the primary-key index) |
 | Playback sample, 10 min of a whole area | 18 ms with BRIN summarized (150 ms before) |
 | WebSocket, 300 vessels | 1 frame/s per client, 1 item per vessel per frame, however many messages arrive |
+| Map, 300 / 2,000 / 5,000 vessels | 113 / 105 / 110 FPS on the page, feed updating every second ([details](docs/perf/frontend.md)) |
 
 Query plans and the two index problems they exposed: [`docs/perf/consultas.md`](docs/perf/consultas.md).
