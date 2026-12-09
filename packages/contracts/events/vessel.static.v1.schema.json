@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://harbor-vts.local/contracts/events/vessel.static.v1.schema.json",
+  "title": "vessel.static.v1",
+  "description": "Static and voyage data of a vessel (identity, dimensions, destination). Unavailable values are null. Topic: vessel.static.v1 (compacted), key: mmsi.",
+  "allOf": [
+    { "$ref": "envelope.schema.json" },
+    {
+      "type": "object",
+      "properties": {
+        "event_type": { "const": "vessel.static" },
+        "schema_version": { "const": 1 },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "imo", "name", "callsign", "ship_type", "ship_type_group",
+            "length_m", "beam_m", "draught_m", "destination", "eta"
+          ],
+          "properties": {
+            "imo": { "type": ["integer", "null"], "minimum": 1 },
+            "name": { "type": ["string", "null"], "minLength": 1 },
+            "callsign": { "type": ["string", "null"], "minLength": 1 },
+            "ship_type": { "type": ["integer", "null"], "minimum": 0, "maximum": 99 },
+            "ship_type_group": {
+              "enum": ["cargo", "tanker", "passenger", "tug", "fishing", "pleasure", "other", null]
+            },
+            "length_m": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+            "beam_m": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+            "draught_m": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+            "destination": { "type": ["string", "null"] },
+            "eta": {
+              "oneOf": [{ "$ref": "envelope.schema.json#/$defs/timestamp" }, { "type": "null" }]
+            }
+          }
+        }
+      }
+    }
+  ]
+}
