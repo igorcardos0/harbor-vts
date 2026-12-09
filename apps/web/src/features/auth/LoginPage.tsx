@@ -4,11 +4,18 @@ import { Navigate, useNavigate } from "react-router-dom";
 import { ApiError, login } from "../../shared/lib/apiClient";
 import { persist, sessionAtom, toSession } from "./session";
 
-const DEMO = [
+const ALL_DEMO = [
   { email: "viewer@harbor.local", label: "Viewer", hint: "read only" },
   { email: "operator@harbor.local", label: "Operator", hint: "+ acknowledge alerts" },
   { email: "admin@harbor.local", label: "Admin", hint: "+ manage zones" },
 ];
+
+// A public build lists only the accounts the server seeds (VITE_DEMO_ROLES=viewer).
+const ROLES = String(import.meta.env.VITE_DEMO_ROLES ?? "")
+  .split(",")
+  .map((r) => r.trim().toLowerCase())
+  .filter(Boolean);
+const DEMO = ALL_DEMO.filter((d) => ROLES.length === 0 || ROLES.includes(d.label.toLowerCase()));
 
 export function LoginPage() {
   const [session, setSession] = useAtom(sessionAtom);
