@@ -72,6 +72,18 @@ services:
       timeout: 5s
       retries: 10
 
+  # Optional: `make obs`. Not part of `make up`, the map does not need it.
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    container_name: harbor-prometheus
+    profiles: ["observability"]
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
 volumes:
   kafka-data:
   postgres-data:

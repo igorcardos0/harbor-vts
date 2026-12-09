@@ -5,7 +5,7 @@ COMPOSE := docker compose -f infra/docker-compose.yml $(if $(wildcard .env),--en
 
 .DEFAULT_GOAL := help
 
-.PHONY: help up down logs ps migrate seed api alerts web sim-busy openapi perf processor reprocess-dlq sim live lint test test-py test-web
+.PHONY: obs help up down logs ps migrate seed api alerts web sim-busy openapi perf processor reprocess-dlq sim live lint test test-py test-web
 
 help: ## List available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "} {printf "  %-10s %s\n", $$1, $$2}'
@@ -13,6 +13,9 @@ help: ## List available commands
 up: ## Start infra (kafka, topics, postgis, kafka-ui)
 	$(COMPOSE) up -d --wait kafka postgres kafka-ui
 	$(COMPOSE) up kafka-init
+
+obs: ## Start Prometheus on http://localhost:9090 (scrapes api, ingestor, processor, alert-engine)
+	$(COMPOSE) --profile observability up -d prometheus
 
 down: ## Stop the stack (keeps volumes)
 	$(COMPOSE) down
