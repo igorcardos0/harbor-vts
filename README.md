@@ -115,7 +115,7 @@ See [`docs/adr`](docs/adr).
 
 ## Performance
 
-Measured on a development machine (WSL2, Docker, everything on one host), single processor instance. 
+Measured on a development machine (WSL2, Docker, everything on one host), single processor instance.
 
 | What | Result |
 |---|---|
