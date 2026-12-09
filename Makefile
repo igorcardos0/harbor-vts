@@ -5,7 +5,7 @@ COMPOSE := docker compose -f infra/docker-compose.yml $(if $(wildcard .env),--en
 
 .DEFAULT_GOAL := help
 
-.PHONY: help up down logs ps migrate perf processor reprocess-dlq sim live lint test test-py test-web
+.PHONY: help up down logs ps migrate seed api openapi perf processor reprocess-dlq sim live lint test test-py test-web
 
 help: ## List available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "} {printf "  %-10s %s\n", $$1, $$2}'
@@ -25,6 +25,15 @@ ps: ## Show container status
 
 migrate: ## Apply database migrations (needs `make up`)
 	cd apps/api && DATABASE_URL=$(DB_URL) uv run alembic upgrade head
+
+seed: ## Create the dev users (admin/operator/viewer @harbor.local, password harbor-dev) and the Santos zones
+	DATABASE_URL=$(DB_URL) uv run python -c "from harbor_api.seed import main; main()"
+
+api: ## Run the API at http://localhost:8000 (docs at /docs); needs `make up`, `make migrate`, `make seed`
+	KAFKA_BOOTSTRAP=localhost:9094 DATABASE_URL=$(DB_URL) JWT_SECRET=dev-only-secret-change-me-0123456789 uv run python -m harbor_api
+
+openapi: ## Regenerate packages/contracts/openapi.json from the code
+	uv run python apps/api/scripts/export_openapi.py
 
 perf: ## Query-plan analysis on synthetic data in a throwaway database (harbor_perf)
 	docker exec harbor-postgres psql -U harbor -d postgres -qc "DROP DATABASE IF EXISTS harbor_perf" -c "CREATE DATABASE harbor_perf"
@@ -53,7 +62,7 @@ lint: ## Ruff, mypy and web lint
 test: test-py test-web ## Run every test suite
 
 test-py: ## Python tests
-	uv run pytest packages/py-common services/ingestor services/processor
+	uv run pytest packages/py-common services/ingestor services/processor apps/api
 
 test-web: ## Web tests
 	pnpm --dir apps/web run test
