@@ -35,13 +35,13 @@ live: ## Ingest REAL traffic (Digitraffic, Gulf of Finland) into the local Kafka
 lint: ## Ruff, mypy and web lint
 	uv run ruff check .
 	uv run ruff format --check .
-	uv run mypy packages/py-common/src services/ingestor/src apps/api/src
+	uv run mypy packages/py-common/src services/ingestor/src services/processor/src apps/api/src
 	pnpm --dir apps/web run lint
 
 test: test-py test-web ## Run every test suite
 
 test-py: ## Python tests
-	uv run pytest packages/py-common services/ingestor
+	uv run pytest packages/py-common services/ingestor services/processor
 
 test-web: ## Web tests
 	pnpm --dir apps/web run test
