@@ -61,3 +61,10 @@ def test_unknown_event_type_or_version_is_rejected() -> None:
     event["event_type"] = "something.else"
     with pytest.raises(ContractViolation, match="no contract registered"):
         validate_event(event)
+
+
+@pytest.mark.parametrize("source", ["simulator", "aisstream", "digitraffic"])
+def test_every_supported_source_is_accepted(source: str) -> None:
+    event = _valid()
+    event["source"] = source
+    validate_event(event)

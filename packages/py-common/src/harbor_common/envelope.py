@@ -9,7 +9,7 @@ from typing import Any, Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
-Source = Literal["aisstream", "simulator"]
+Source = Literal["aisstream", "digitraffic", "simulator"]
 
 
 def format_ts(value: datetime) -> str:

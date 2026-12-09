@@ -23,7 +23,7 @@
     },
     "event_type": { "type": "string", "minLength": 1 },
     "schema_version": { "type": "integer", "minimum": 1 },
-    "source": { "enum": ["aisstream", "simulator"] },
+    "source": { "enum": ["aisstream", "digitraffic", "simulator"] },
     "occurred_at": { "$ref": "#/$defs/timestamp" },
     "ingested_at": { "$ref": "#/$defs/timestamp" },
     "mmsi": { "type": "integer", "minimum": 1, "maximum": 999999999 },
