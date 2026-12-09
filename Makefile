@@ -1,8 +1,11 @@
+# Host-side connection strings (the containers use the service names instead).
+DB_URL ?= postgresql+asyncpg://harbor:harbor@localhost:5432/harbor
+
 COMPOSE := docker compose -f infra/docker-compose.yml $(if $(wildcard .env),--env-file .env,)
 
 .DEFAULT_GOAL := help
 
-.PHONY: help up down logs ps sim live lint test test-py test-web
+.PHONY: help up down logs ps migrate sim live lint test test-py test-web
 
 help: ## List available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "} {printf "  %-10s %s\n", $$1, $$2}'
@@ -20,6 +23,9 @@ logs: ## Follow logs (usage: make logs s=kafka)
 ps: ## Show container status
 	$(COMPOSE) ps
 
+migrate: ## Apply database migrations (needs `make up`)
+	cd apps/api && DATABASE_URL=$(DB_URL) uv run alembic upgrade head
+
 sim: ## Run the AIS simulator against the local Kafka (needs `make up`)
 	KAFKA_BOOTSTRAP=localhost:9094 uv run python -m harbor_ingestor
 
@@ -29,7 +35,7 @@ live: ## Ingest REAL traffic (Digitraffic, Gulf of Finland) into the local Kafka
 lint: ## Ruff, mypy and web lint
 	uv run ruff check .
 	uv run ruff format --check .
-	uv run mypy packages/py-common/src services/ingestor/src
+	uv run mypy packages/py-common/src services/ingestor/src apps/api/src
 	pnpm --dir apps/web run lint
 
 test: test-py test-web ## Run every test suite

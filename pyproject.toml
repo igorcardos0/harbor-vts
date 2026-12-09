@@ -19,7 +19,7 @@ package = false
 
 [tool.uv.workspace]
 # Add apps/api and services/* here as they are created.
-members = ["packages/py-common", "services/ingestor"]
+members = ["packages/py-common", "apps/api", "services/ingestor"]
 
 [tool.ruff]
 line-length = 100
@@ -29,7 +29,7 @@ target-version = "py312"
 select = ["E", "F", "I", "UP", "B", "ASYNC"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["harbor_common", "harbor_ingestor"]
+known-first-party = ["harbor_common", "harbor_ingestor", "harbor_api", "harbor_processor"]
 
 [tool.mypy]
 python_version = "3.12"

@@ -31,6 +31,9 @@ class Settings(BaseSettings):
     # Kafka. Containers use kafka:9092; from the host use localhost:9094.
     kafka_bootstrap: str = "localhost:9094"
 
+    # Database. Containers use postgres:5432; from the host use localhost:5432.
+    database_url: str = "postgresql+asyncpg://harbor:harbor@localhost:5432/harbor"
+
     # AIS source
     ais_source: Literal["simulator", "aisstream", "digitraffic"] = "simulator"
     aisstream_api_key: SecretStr = SecretStr("")
@@ -64,6 +67,11 @@ class Settings(BaseSettings):
         if not (-90 <= south < north <= 90 and -180 <= west < east <= 180):
             raise ValueError("AIS_BBOX must satisfy south < north and west < east, within WGS84")
         return self
+
+    @property
+    def asyncpg_dsn(self) -> str:
+        """`database_url` without the SQLAlchemy driver suffix, as asyncpg expects it."""
+        return self.database_url.replace("postgresql+asyncpg://", "postgresql://", 1)
 
     def virtual_start(self, now: datetime) -> datetime:
         return self.sim_start or now

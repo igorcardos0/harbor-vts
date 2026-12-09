@@ -1,0 +1,21 @@
+[project]
+name = "harbor-api"
+version = "0.1.0"
+description = "Harbor VTS API (database schema and migrations now; REST/WebSocket in milestone M3)"
+requires-python = ">=3.12"
+dependencies = [
+  "alembic>=1.14",
+  "asyncpg>=0.30",
+  "harbor-common",
+  "sqlalchemy[asyncio]>=2.0",
+]
+
+[tool.uv.sources]
+harbor-common = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/harbor_api"]

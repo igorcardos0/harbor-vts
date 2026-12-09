@@ -19,7 +19,7 @@ jobs:
       - run: uv sync --all-packages --locked
       - run: uv run ruff check .
       - run: uv run ruff format --check .
-      - run: uv run mypy packages/py-common/src services/ingestor/src
+      - run: uv run mypy packages/py-common/src services/ingestor/src apps/api/src
       - run: uv run pytest packages/py-common services/ingestor
 
   web:
