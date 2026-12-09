@@ -15,6 +15,7 @@ from harbor_alerts.service import TOPIC_POSITION, AlertService
 from harbor_alerts.store import Store
 from harbor_common.kafka import EventProducer
 from harbor_common.log import configure_logging, get_logger
+from harbor_common.metrics import serve_metrics
 from harbor_common.settings import Settings
 
 GROUP_ID = "alert-engine"
@@ -71,6 +72,7 @@ async def serve(
 async def amain() -> None:
     settings = Settings()
     configure_logging("alert-engine")
+    serve_metrics("alert-engine", enabled=settings.metrics_enabled)
     stop = asyncio.Event()
     loop = asyncio.get_running_loop()
     for sig in (signal.SIGINT, signal.SIGTERM):

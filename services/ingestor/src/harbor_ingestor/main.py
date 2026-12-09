@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 
 from harbor_common.kafka import EventProducer
 from harbor_common.log import bind_correlation_id, configure_logging, get_logger
+from harbor_common.metrics import register_counters, serve_metrics
 from harbor_common.settings import Settings
 from harbor_ingestor.aisstream import AisStreamClient
 from harbor_ingestor.digitraffic import DigitrafficClient
@@ -37,6 +38,13 @@ async def amain() -> int:
         log.error("kafka_unavailable", bootstrap=settings.kafka_bootstrap, error=repr(exc))
         return 1
 
+    serve_metrics("ingestor", enabled=settings.metrics_enabled)
+    register_counters(
+        "harbor_ingestor_messages",
+        "AIS messages published to Kafka, by outcome.",
+        lambda: {"delivered": producer.delivered, "failed": producer.failed},
+        label="outcome",
+    )
     stop = asyncio.Event()
     loop = asyncio.get_running_loop()
     for sig in (signal.SIGINT, signal.SIGTERM):

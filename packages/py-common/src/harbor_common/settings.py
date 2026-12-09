@@ -60,6 +60,8 @@ class Settings(BaseSettings):
     # Observability / behaviour
     log_level: str = "INFO"
     validate_contracts: bool = True
+    # Each worker serves Prometheus metrics on its own port (see harbor_common.metrics.PORTS).
+    metrics_enabled: bool = True
 
     @property
     def bbox(self) -> BBox:

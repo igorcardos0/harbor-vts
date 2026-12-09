@@ -17,9 +17,12 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Protocol
 
+from prometheus_client import Histogram
+
 from harbor_common.contracts import validate_event
 from harbor_common.envelope import Envelope
 from harbor_common.log import get_logger
+from harbor_common.metrics import register_counters
 from harbor_processor.errors import is_permanent_db_error, is_transient
 from harbor_processor.events import TOPIC_POSITION, TOPIC_STATIC, position_event, static_event
 from harbor_processor.normalize import (
@@ -54,6 +57,12 @@ class Topics:
             f"{TOPIC_STATIC}.{suffix}",
         )
 
+
+BATCH_SECONDS = Histogram(
+    "harbor_processor_batch_seconds",
+    "Time to process one batch of records: normalise, write to the database, publish.",
+    buckets=(0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10),
+)
 
 log = get_logger(__name__)
 
@@ -111,6 +120,11 @@ class Processor:
         self._batch_size = batch_size
         self._poll_ms = poll_ms
         self.stats: Counter[str] = Counter()
+        register_counters(
+            "harbor_processor_events",
+            "What the processor did with the records it consumed.",
+            lambda: self.stats,
+        )
 
     async def run(self) -> None:
         last_report = time.monotonic()
@@ -121,7 +135,8 @@ class Processor:
             records = [r for partition_records in batches.values() for r in partition_records]
             if records:
                 try:
-                    await self.handle_batch(records)
+                    with BATCH_SECONDS.time():
+                        await self.handle_batch(records)
                 except Interrupted:
                     log.warning("interrupted_before_commit", batch=len(records))
                     return

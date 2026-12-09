@@ -91,6 +91,7 @@ class LiveHub:
         self._statics: dict[int, Item] = {}
         self._clients: set[Client] = set()
         self.rate = Rate()
+        self.dropped_frames = 0  # of clients that already left; live ones are added on read
 
     @property
     def clients(self) -> int:
@@ -100,7 +101,13 @@ class LiveHub:
         self._clients.add(client)
 
     def unregister(self, client: Client) -> None:
+        if client in self._clients:
+            self.dropped_frames += client.dropped
         self._clients.discard(client)
+
+    @property
+    def dropped_total(self) -> int:
+        return self.dropped_frames + sum(c.dropped for c in self._clients)
 
     def ingest_position(self, item: Item) -> None:
         self.rate.add()

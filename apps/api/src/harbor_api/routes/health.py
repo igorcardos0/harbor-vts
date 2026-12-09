@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, Response
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from sqlalchemy import text
 
 from harbor_api.errors import problem
@@ -24,3 +25,9 @@ async def ready(request: Request) -> dict[str, str]:
     except Exception:
         raise problem(503, "Not ready", "The database is unreachable.") from None
     return {"status": "ready"}
+
+
+@router.get("/metrics", include_in_schema=False)
+async def metrics() -> Response:
+    """Prometheus scrape target. Like /health it carries no vessel data, only counters."""
+    return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)

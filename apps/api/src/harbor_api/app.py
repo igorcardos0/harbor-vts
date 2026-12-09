@@ -10,6 +10,7 @@ from typing import Any
 
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from prometheus_client import Counter, Histogram
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from harbor_api import __version__
@@ -20,9 +21,18 @@ from harbor_api.live import LiveHub
 from harbor_api.ratelimit import RateLimiter
 from harbor_api.routes import alerts, auth, health, stats, vessels, ws, zones
 from harbor_common.log import bind_correlation_id, get_logger
+from harbor_common.metrics import register_counters, register_gauge
 from harbor_common.settings import Settings
 
 log = get_logger("harbor_api")
+
+REQUESTS = Counter("harbor_api_requests_total", "HTTP requests", ["method", "route", "status"])
+REQUEST_SECONDS = Histogram(
+    "harbor_api_request_seconds",
+    "HTTP request duration",
+    ["method", "route"],
+    buckets=(0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5),
+)
 
 
 def create_app(
@@ -66,6 +76,18 @@ def create_app(
     state: Any = app.state
     state.settings, state.engine, state.hub = settings, engine, hub
     state.login_limiter = RateLimiter(limit=10, window=60)
+    register_gauge("harbor_api_ws_clients", "Open WebSocket connections.", lambda: hub.clients)
+    register_gauge(
+        "harbor_api_feed_messages_per_second",
+        "Position messages per second from Kafka.",
+        lambda: hub.rate.per_second(),
+    )
+    register_counters(
+        "harbor_api_ws_frames",
+        "WebSocket frames replaced before a slow client read them.",
+        lambda: {"dropped": hub.dropped_total},
+        label="outcome",
+    )
 
     app.add_middleware(
         CORSMiddleware,
@@ -82,6 +104,12 @@ def create_app(
         started = time.perf_counter()
         response: Response = await call_next(request)
         response.headers["X-Correlation-ID"] = correlation_id
+        # The route *template* (/vessels/{mmsi}), never the real path: one series per MMSI would
+        # grow without bound.
+        route = getattr(request.scope.get("route"), "path", "unmatched")
+        elapsed = time.perf_counter() - started
+        REQUESTS.labels(request.method, route, str(response.status_code)).inc()
+        REQUEST_SECONDS.labels(request.method, route).observe(elapsed)
         if request.url.path not in ("/health", "/ready"):
             log.info(
                 "request",

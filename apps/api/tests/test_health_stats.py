@@ -83,3 +83,19 @@ async def test_cors_allows_the_dev_front_end(client: httpx.AsyncClient) -> None:
         headers={"Origin": "http://evil.example", "Access-Control-Request-Method": "POST"},
     )
     assert "access-control-allow-origin" not in other.headers
+
+
+async def test_metrics_use_the_route_template_not_the_real_path() -> None:
+    dead = make_engine("postgresql+asyncpg://x:x@127.0.0.1:1/x")
+    hub = LiveHub()
+    app = create_app(make_settings(), engine=dead, hub=hub, start_feed=False)
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as c:
+        await c.get("/vessels/710000123")  # 401, but the route still matches
+        await c.get("/health")
+        text = (await c.get("/metrics")).text
+    assert 'route="/vessels/{mmsi}"' in text
+    assert "710000123" not in text  # one series per MMSI would grow without bound
+    assert "harbor_api_requests_total" in text
+    assert "harbor_api_request_seconds_bucket" in text
+    assert "harbor_api_ws_clients 0.0" in text
+    await dead.dispose()

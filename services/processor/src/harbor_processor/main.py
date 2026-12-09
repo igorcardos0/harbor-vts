@@ -13,6 +13,7 @@ from aiokafka import AIOKafkaConsumer
 
 from harbor_common.kafka import EventProducer
 from harbor_common.log import bind_correlation_id, configure_logging, get_logger
+from harbor_common.metrics import serve_metrics
 from harbor_common.settings import Settings
 from harbor_processor.retry import Interrupted, Retrier
 from harbor_processor.service import Processor, Topics
@@ -110,6 +111,7 @@ async def serve(
 async def amain() -> int:
     settings = Settings()
     configure_logging("processor", settings.log_level)
+    serve_metrics("processor", enabled=settings.metrics_enabled)
     bind_correlation_id()
 
     stop = asyncio.Event()

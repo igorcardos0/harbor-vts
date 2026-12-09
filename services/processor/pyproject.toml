@@ -5,6 +5,7 @@ description = "Harbor VTS processor: ais.raw.v1 -> PostgreSQL/PostGIS + vessel.p
 requires-python = ">=3.12"
 dependencies = [
   "asyncpg>=0.30",
+  "prometheus-client>=0.21",
   "harbor-common",
   "tenacity>=9.0",
 ]

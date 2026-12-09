@@ -23,6 +23,7 @@ from harbor_alerts.model import Change, Position
 from harbor_alerts.store import Store
 from harbor_common.kafka import EventProducer
 from harbor_common.log import get_logger
+from harbor_common.metrics import register_counters, register_gauge
 
 TOPIC_POSITION = "vessel.position.v1"
 SWEEP_EVERY_S = 2.0
@@ -73,6 +74,21 @@ class AlertService:
         self.stop = stop
         self.alert_topic = alert_topic
         self.stats: Counter[str] = Counter()
+        register_counters(
+            "harbor_alerts_events",
+            "Positions consumed and alert changes produced, by kind.",
+            lambda: self.stats,
+        )
+        register_gauge(
+            "harbor_alerts_open",
+            "Alerts currently open in the engine.",
+            lambda: len(engine.open_alerts),
+        )
+        register_gauge(
+            "harbor_alerts_tracked_vessels",
+            "Vessels the engine holds state for.",
+            lambda: engine.vessels,
+        )
 
     async def run(self) -> None:
         await self._refresh_zones()

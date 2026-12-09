@@ -7,6 +7,7 @@ dependencies = [
   "aiokafka>=0.12",
   "jsonschema>=4.23",
   "pydantic>=2.9",
+  "prometheus-client>=0.21",
   "pydantic-settings>=2.6",
   "structlog>=24.4",
 ]
