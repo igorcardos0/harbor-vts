@@ -2,7 +2,7 @@ COMPOSE := docker compose -f infra/docker-compose.yml $(if $(wildcard .env),--en
 
 .DEFAULT_GOAL := help
 
-.PHONY: help up down logs ps lint test test-py test-web
+.PHONY: help up down logs ps sim lint test test-py test-web
 
 help: ## List available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "} {printf "  %-10s %s\n", $$1, $$2}'
@@ -19,6 +19,9 @@ logs: ## Follow logs (usage: make logs s=kafka)
 
 ps: ## Show container status
 	$(COMPOSE) ps
+
+sim: ## Run the AIS simulator against the local Kafka (needs `make up`)
+	KAFKA_BOOTSTRAP=localhost:9094 uv run python -m harbor_ingestor
 
 lint: ## Ruff, mypy and web lint
 	uv run ruff check .
