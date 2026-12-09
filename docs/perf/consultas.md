@@ -19,7 +19,7 @@ Resultado de `make perf` (script em [`infra/perf`](../../infra/perf)). Reproduz�
 
 Q4 tem só 2.000 polígonos, então a diferença absoluta é pequena. Ela cresce com o número de zonas, mas não medi isso aqui.
 
-Sobre Q2: a poda de partições (`Subplans Removed: 2`) é o que impede a consulta de tocar nos outros dias. Foi também a primeira versão do teste de integração (`test_a_track_query_scans_one_partition`) que garante isso no CI.
+Sobre Q2: a poda de partições (`Subplans Removed: 2`) é o que impede a consulta de tocar nos outros dias. Um teste de integração (`test_a_track_query_scans_one_partition`) garante essa poda no CI.
 
 ## Achados que viraram mudança (migração `0002`)
 

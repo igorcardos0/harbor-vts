@@ -24,7 +24,9 @@ depends_on = None
 def upgrade() -> None:
     op.execute("DROP INDEX positions_mmsi_ts_idx")
     op.execute("DROP INDEX positions_ts_brin_idx")
-    op.execute("CREATE INDEX positions_ts_brin_idx ON positions USING BRIN (ts) WITH (autosummarize = on)")
+    op.execute(
+        "CREATE INDEX positions_ts_brin_idx ON positions USING BRIN (ts) WITH (autosummarize = on)"
+    )
 
 
 def downgrade() -> None:
