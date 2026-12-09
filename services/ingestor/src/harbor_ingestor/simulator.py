@@ -38,6 +38,9 @@ FAST_INTERVAL_MS = 6_000  # AIS reports faster above 14 knots
 FAST_THRESHOLD_KN = 14.0
 STATIONARY_INTERVAL_MS = 180_000
 STATIC_INTERVAL_MS = 360_000
+# The first static message of each vessel goes out right at the start, so a map opened a few
+# seconds after launch already shows names and sizes (not only after up to 6 minutes).
+STATIC_FIRST_MS = 5_000
 
 GPS_SIGMA_M = 5.0
 STEP_MS = 5_000  # integration step cap while sailing
@@ -198,7 +201,7 @@ class Simulator:
         self._now_ms = 0
         for vessel in self._vessels:
             first_position = vessel.rng.randrange(0, MOVING_INTERVAL_MS)
-            first_static = vessel.rng.randrange(0, STATIC_INTERVAL_MS)
+            first_static = vessel.rng.randrange(0, STATIC_FIRST_MS)
             self._push(first_position, vessel.idx, 0)
             self._push(first_static, vessel.idx, 1)
 
