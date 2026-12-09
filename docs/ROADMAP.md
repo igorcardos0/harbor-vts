@@ -35,12 +35,12 @@ Checklist dos marcos do projeto. Cada item vira um commit; ao fechar um marco o 
 - [x] `EXPLAIN ANALYZE` das consultas principais em `docs/perf/consultas.md` (achou um índice redundante e um BRIN que não funcionava logo após a carga; corrigidos na migração `0002`)
 
 ## M3 — API
-- [ ] FastAPI base, `/health`, `/ready`, problem+json, logging com correlation id
-- [ ] Auth JWT + perfis + seeds de usuários
-- [ ] Rotas de vessels, search, track, zones (GeoJSON), alerts, stats
-- [ ] Consumer de broadcast + `/ws/live` com subscribe por bbox, flush de 1 s e descarte para cliente lento
-- [ ] Exportar OpenAPI para `packages/contracts` + checagem no CI
-- [ ] Testes de rotas, perfis e WebSocket
+- [x] FastAPI base, `/health`, `/ready`, problem+json, logging com correlation id
+- [x] Auth JWT + perfis + seeds de usuários
+- [x] Rotas de vessels, search, track, zones (GeoJSON), alerts, stats
+- [x] Consumer de broadcast + `/ws/live` com subscribe por bbox, flush de 1 s e descarte para cliente lento (alertas pelo WebSocket entram com o motor de alertas, no M5)
+- [x] Exportar OpenAPI para `packages/contracts` + checagem no CI
+- [x] Testes de rotas, perfis e WebSocket
 
 ## M4 — Front: mapa ao vivo
 - [ ] Vite + React + TS strict, Tailwind, Radix, Jotai, TanStack Query, React Router

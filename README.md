@@ -39,15 +39,17 @@ Python 3.12 · FastAPI · asyncio · aiokafka · Kafka · PostgreSQL 16 + PostGI
 
 Requirements: Docker with Compose, [uv](https://docs.astral.sh/uv/), Node 22+ and pnpm.
 
-Current state (milestone M2): AIS source → Kafka → processor → PostgreSQL/PostGIS. The API and web app arrive in the next milestones.
+Current state (milestone M3): AIS source → Kafka → processor → PostgreSQL/PostGIS → REST + WebSocket API. The web app (map) arrives in M4.
 
 ```bash
 cp .env.example .env
 uv sync --all-packages   # Python workspace
 make up                  # Kafka (KRaft), topics, PostGIS, kafka-ui at http://localhost:8080
 make migrate             # create the database schema (Alembic)
+make seed                # dev users (admin/operator/viewer @harbor.local, password harbor-dev) + Santos zones
 make sim                 # simulated Santos traffic -> topic ais.raw.v1 (Ctrl+C to stop)
 make processor           # in another terminal: ais.raw.v1 -> PostgreSQL + vessel.position/static topics
+make api                 # in another terminal: http://localhost:8000 (interactive docs at /docs)
 make lint
 make test
 make down                # keeps the data volumes
@@ -63,7 +65,15 @@ docker exec -it harbor-postgres psql -U harbor -d harbor \
 make reprocess-dlq ARGS="--dry-run"   # count dead-lettered messages without replaying them
 ```
 
-Planned for the next milestones: the API (M3) and the web app at http://localhost:5173 (M4). What each piece is for: [`docs/GUIA-DO-PROJETO.md`](docs/GUIA-DO-PROJETO.md).
+Try the API without a front end: open http://localhost:8000/docs, call `POST /auth/login` with `operator@harbor.local` / `harbor-dev`, copy the `access_token`, press **Authorize** and try `GET /vessels`, `GET /zones`, `GET /stats`. The WebSocket protocol is in [`docs/API.md`](docs/API.md).
+
+| User | Role | Can |
+|---|---|---|
+| `viewer@harbor.local` | viewer | read everything |
+| `operator@harbor.local` | operator | + acknowledge alerts |
+| `admin@harbor.local` | admin | + create, edit and delete zones |
+
+Planned for the next milestone: the web app at http://localhost:5173 (M4). What each piece is for: [`docs/GUIA-DO-PROJETO.md`](docs/GUIA-DO-PROJETO.md).
 
 ### Data sources
 
@@ -107,5 +117,6 @@ Measured on a development machine (WSL2, Docker, everything on one host), single
 | Vessels in the visible area, 200k rows in `vessel_last_position` | 0.41 ms with GiST (23 ms without) |
 | Track of one vessel, 1 h, 2.6M rows in `positions` | 0.69 ms (85 ms without the primary-key index) |
 | Playback sample, 10 min of a whole area | 18 ms with BRIN summarized (150 ms before) |
+| WebSocket, 300 vessels | 1 frame/s per client, 1 item per vessel per frame, however many messages arrive |
 
 Query plans and the two index problems they exposed: [`docs/perf/consultas.md`](docs/perf/consultas.md).

@@ -13,7 +13,7 @@ fonte AIS ──► ingestor ──► Kafka (ais.raw.v1) ──► processor �
  Digitraffic)
 ```
 
-Hoje (fim do M2) existe até o banco: fonte → ingestor → Kafka → processor → PostgreSQL/PostGIS. A API (M3) e o mapa (M4) ainda não existem.
+Hoje (fim do M3) existe até a API: fonte → ingestor → Kafka → processor → PostgreSQL/PostGIS → API (REST e WebSocket). O mapa (M4) ainda não existe.
 
 ## Como ver funcionando hoje
 
@@ -23,13 +23,14 @@ make sim                        # tráfego simulado de Santos
 make live                       # ou: tráfego REAL do Golfo da Finlândia
 make migrate                    # cria as tabelas no banco
 make processor                  # lê o Kafka e grava no banco (em outro terminal)
+make seed && make api           # usuários de teste, zonas de Santos e a API em http://localhost:8000
 ```
 
 Para ver:
 - http://localhost:8080 → Topics → `ais.raw.v1` (o que entra), `vessel.position.v1` (o que o processor limpou) e `ais.raw.v1.dlq` (o que foi rejeitado);
 - o banco, com `docker exec -it harbor-postgres psql -U harbor -d harbor`, por exemplo `SELECT name, sog_kn, ts FROM vessels JOIN vessel_last_position USING (mmsi) LIMIT 10;`.
 
-O mapa só chega no M4.
+Para a API, a tela é a documentação interativa em http://localhost:8000/docs (faça login com `operator@harbor.local` / `harbor-dev`, clique em Authorize e teste as rotas). O mapa só chega no M4.
 
 ---
 
@@ -182,3 +183,58 @@ Rodei `EXPLAIN ANALYZE` com 2,6 milhões de posições, com e sem cada índice. 
 - **Integração** (com Docker): o SQL real contra um PostGIS de verdade, com as migrações reais.
 - **Ponta a ponta** (Kafka e PostGIS reais): tráfego do simulador até o banco; **processo morto no meio** do fluxo; mensagem venenosa → DLQ → correção → reprocessamento; **banco derrubado** de verdade (um proxy TCP é desligado e religado).
 - **Bugs que os testes acharam:** o `tenacity` não aguarda um `lambda` que devolve corrotina (a gravação nunca executaria, sem erro algum); `any()` não consome gerador assíncrono; e o `consumer.partitions_for_topic()` devolve vazio para um tópico não assinado, o que faria o `reprocess-dlq` responder "nada a reprocessar" sem avisar.
+
+---
+
+## M3 — API
+
+### O que é a API e por que existe
+
+O navegador não fala com o Kafka nem com o banco. A API é o **único ponto de entrada**: confere quem você é, decide o que você pode fazer e entrega os dados já no formato que o mapa precisa. Isso também protege o banco: ninguém consegue pedir "todas as posições de todos os navios dos últimos 10 anos".
+
+### Login e perfis (`security.py`, ADR 0007)
+
+- **Senha**: guardada com *argon2* (um hash lento de propósito, para dificultar adivinhar senhas se o banco vazar).
+- **Token JWT**: depois do login, a API entrega um token assinado que vale 8 h (um turno). Cada requisição manda o token e a API só confere a assinatura, sem consultar o banco.
+- **Perfis**: `viewer` só vê; `operator` também reconhece alertas; `admin` também edita zonas. **Quem garante é a API**: se alguém burlar a tela e chamar a rota direto, recebe 403. Há um teste que tenta cada rota com cada perfil.
+- **Limite de tentativas**: 10 por minuto por IP, contra quem tenta adivinhar senha.
+
+### Erros no formato `problem+json`
+
+Todo erro tem o mesmo formato (RFC 9457): `title`, `status`, `detail` e um `correlation_id`. **Por quê:** o front trata todos os erros do mesmo jeito, e o `correlation_id` (também no cabeçalho `X-Correlation-ID`) liga a mensagem que o usuário viu à linha do log do servidor. Erros inesperados nunca vazam detalhe interno.
+
+### Rotas
+
+- `/vessels?bbox=`: o **primeiro carregamento do mapa** (última posição de cada navio na área visível, vinda da tabela pequena `vessel_last_position`).
+- `/vessels/search`, `/vessels/{mmsi}`: busca por nome, MMSI ou IMO e o painel do navio.
+- `/vessels/{mmsi}/track` e `/playback`: rastro e "voltar a fita", com limites (24 h e 2 h) e teto de linhas.
+- `/zones` (GeoJSON): as áreas desenhadas no mapa; só `admin` altera. Polígono que se cruza é recusado pelo PostGIS.
+- `/alerts`: lista com paginação por cursor (estável mesmo com alertas novos chegando) e reconhecimento. O motor que **cria** alertas é o M5, então por enquanto a lista vem vazia.
+- `/stats`: os números do cabeçalho do console.
+- `/health` (o processo está vivo) e `/ready` (o banco responde): separados de propósito, para uma queda do banco não fazer o orquestrador reiniciar uma API saudável.
+
+### WebSocket ao vivo (`live.py`, `kafka_feed.py`)
+
+É a peça mais importante para o desempenho. O AIS pode mandar 10 mensagens por segundo de um navio; o navegador só precisa de 1 quadro por segundo. Então:
+
+1. a API consome `vessel.position.v1` e guarda **só a última posição de cada navio**;
+2. a cada segundo, monta **um quadro por cliente**, só com os navios da área que aquele cliente está olhando (ele avisa a área com `subscribe`);
+3. cada cliente tem uma "caixa de correio" de um lugar só: se ele está lento, o quadro novo **substitui** o que ele não leu. Um cliente lento pula quadros e não atrasa os outros nem enche a memória.
+
+Nomes e tamanhos (`vessel.static.v1`) são enviados uma vez por navio, antes das posições. Se o Kafka cair, a API continua respondendo o REST e reconecta sozinha.
+
+### Seeds (`make seed`)
+
+Cria os três usuários de teste (senha `harbor-dev`, só para desenvolvimento) e as zonas de Santos. As zonas foram desenhadas sobre as rotas reais do simulador: o canal de acesso (limite de 10 nós), o fundeadouro, uma área restrita e os limites do porto. No M5, o navio `SIM-SPEEDER` vai passar de 10 nós dentro do canal para disparar o alerta.
+
+### Contrato OpenAPI (`packages/contracts/openapi.json`)
+
+`make openapi` gera o contrato da API a partir do código. O front vai gerar os tipos TypeScript dele, e um teste falha se o arquivo commitado ficar diferente do código. **Por quê:** o formato do que a API devolve nunca fica fora de sincronia com o que o front espera.
+
+### Testes do M3
+
+- Integração com **PostGIS real**: login, cada rota, a matriz perfil × rota, limites, paginação por cursor, zonas inválidas, CORS, `ready` com banco fora.
+- WebSocket com o cliente de teste do Starlette: token inválido, `subscribe`, uma mensagem ruim não derruba a conexão, dois clientes independentes.
+- Hub (sem I/O): só a posição mais nova por navio, filtro por área, cliente lento, estático enviado uma vez e que sobrevive a um quadro descartado.
+- Feed com **Kafka real**, e a API subindo com o Kafka fora do ar.
+- Segurança: o ataque `alg: none`, token expirado, adulterado, de outro segredo e com perfil desconhecido.

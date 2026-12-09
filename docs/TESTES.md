@@ -28,9 +28,9 @@
 - [ ] Velocidade acima do limite só em 1 leitura → sem alerta; em 2 seguidas → alerta.
 
 ### API
-- [ ] Toda rota sem token → 401; com perfil abaixo do exigido → 403.
-- [ ] bbox inválida ou intervalo maior que o permitido → 422 no formato problem+json.
-- [ ] WS: `subscribe` recebe só navios dentro da bbox; um cliente lento não atrasa os outros.
+- [x] Toda rota sem token → 401; com perfil abaixo do exigido → 403.
+- [x] bbox inválida ou intervalo maior que o permitido → 422 no formato problem+json.
+- [x] WS: `subscribe` recebe só navios dentro da bbox; um cliente lento não atrasa os outros.
 
 ### E2E (Playwright)
 - [ ] Login com operator → o mapa carrega e mostra > 0 navios em até 5 s.
