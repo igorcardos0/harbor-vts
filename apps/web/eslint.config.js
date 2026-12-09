@@ -4,7 +4,15 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist", "src/shared/types/api.d.ts"] },
+  {
+    ignores: [
+      "dist",
+      "storybook-static",
+      "playwright-report",
+      "test-results",
+      "src/shared/types/api.d.ts",
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.strict,
   {

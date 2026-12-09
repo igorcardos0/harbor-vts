@@ -36,3 +36,45 @@ jobs:
       - run: pnpm --dir apps/web run lint
       - run: pnpm --dir apps/web run test
       - run: pnpm --dir apps/web run build-storybook
+
+  e2e:
+    # The real stack (Kafka, PostGIS, processor, alert engine, API, web) fed by the simulator.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: uv sync --all-packages --locked
+      - run: pnpm --dir apps/web install --frozen-lockfile
+      - run: pnpm --dir apps/web exec playwright install --with-deps chromium
+      - run: make up
+      - run: make migrate seed
+      - name: Start the services
+        run: |
+          for target in processor alerts api sim; do nohup make "$target" > "$target.log" 2>&1 & done
+          nohup pnpm --dir apps/web run dev > web.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf localhost:8000/health && curl -sf localhost:5173 > /dev/null && break; sleep 2; done
+      - name: Wait for the first vessels
+        run: |
+          for i in $(seq 1 60); do
+            n=$(docker exec harbor-postgres psql -U harbor -d harbor -tAc "select count(*) from vessel_last_position")
+            [ "$n" -gt 10 ] && exit 0; sleep 2
+          done
+          exit 1
+      - run: pnpm --dir apps/web run e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: e2e-report
+          path: |
+            apps/web/playwright-report
+            apps/web/test-results
+            "*.log"

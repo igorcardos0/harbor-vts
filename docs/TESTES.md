@@ -33,12 +33,13 @@
 - [x] WS: `subscribe` recebe só navios dentro da bbox; um cliente lento não atrasa os outros.
 
 ### E2E (Playwright)
-- [ ] Login com operator → o mapa carrega e mostra > 0 navios em até 5 s.
-- [ ] Busca "SIM-COLLISION-A" → o painel abre com os dados.
-- [ ] Alerta de colisão aparece na lista → operator clica em "Reconhecer" → estado muda.
-- [ ] Login com viewer → o botão "Reconhecer" não existe.
-- [ ] Playback: escolher os últimos 10 min, dar play em 10x → a posição do navio muda.
-- [ ] Admin desenha uma zona restrita sobre a rota de um navio simulado → aparece um alerta `zone_entry`.
+- [x] Login com operator → o mapa carrega e mostra > 0 navios em até 5 s.
+- [x] Busca "SIM-COLLISION-A" → o painel abre com os dados.
+- [x] Alerta de colisão aparece na lista → operator clica em "Reconhecer" → estado muda.
+- [x] Login com viewer → o botão "Reconhecer" não existe.
+- [x] Playback: escolher os últimos 10 min, dar play em 10x → a posição do navio muda.
+- [x] Admin desenha uma zona no mapa, salva e apaga.
+- [ ] Zona desenhada sobre a rota de um navio simulado → aparece um alerta `zone_entry`.
 
 ## Metas
 - Cobertura ≥ 80% nas pastas de domínio (`alerts/`, `normalize/`, `geo/`). Não perseguir 100% em código de cola.
