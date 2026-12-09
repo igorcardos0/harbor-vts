@@ -1,0 +1,19 @@
+[project]
+name = "harbor-ingestor"
+version = "0.1.0"
+description = "Harbor VTS ingestor: AIS simulator and AISStream client publishing to Kafka"
+requires-python = ">=3.12"
+dependencies = [
+  "harbor-common",
+  "websockets>=13",
+]
+
+[tool.uv.sources]
+harbor-common = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/harbor_ingestor"]

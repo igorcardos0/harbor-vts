@@ -59,7 +59,7 @@ def test_invalid_bbox_is_rejected(monkeypatch: pytest.MonkeyPatch, bbox: str) ->
         make()
 
 
-@pytest.mark.parametrize("vessels", ["0", "5001", "-1"])
+@pytest.mark.parametrize("vessels", ["0", "3", "5001", "-1"])  # min 4: forced scenarios
 def test_vessel_count_is_bounded(monkeypatch: pytest.MonkeyPatch, vessels: str) -> None:
     monkeypatch.setenv("SIM_VESSELS", vessels)
     with pytest.raises(ValidationError):
