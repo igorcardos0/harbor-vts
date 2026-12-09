@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from collections.abc import Sequence
 from typing import Any
 
 from aiokafka import AIOKafkaProducer
@@ -70,6 +71,25 @@ class EventProducer:
                 ("event_type", envelope.event_type.encode("ascii")),
                 ("schema_version", str(envelope.schema_version).encode("ascii")),
             ],
+        )
+        future.add_done_callback(self._on_delivery)
+        return future
+
+    async def publish_raw(
+        self,
+        topic: str,
+        *,
+        key: bytes | None,
+        value: bytes | None,
+        headers: Sequence[tuple[str, bytes]] = (),
+    ) -> asyncio.Future[Any]:
+        """Send bytes exactly as given, with no validation and no envelope.
+
+        For the dead-letter topic: the record is there precisely because it is not a valid
+        event, so it cannot be built as (or checked against) an `Envelope`.
+        """
+        future: asyncio.Future[Any] = await self._producer.send(
+            topic, value=value, key=key, headers=list(headers)
         )
         future.add_done_callback(self._on_delivery)
         return future

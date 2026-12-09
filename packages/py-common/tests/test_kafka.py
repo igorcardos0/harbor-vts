@@ -126,3 +126,20 @@ async def test_start_and_stop_are_delegated() -> None:
     await producer.start()
     await producer.stop()
     assert fake.started and fake.stopped
+
+
+async def test_publish_raw_sends_invalid_bytes_untouched_with_headers() -> None:
+    fake = FakeAIOKafkaProducer()
+    producer = EventProducer("unused:9092", producer=fake)
+
+    future = await producer.publish_raw(
+        "ais.raw.v1.dlq", key=b"710000001", value=b"{not json", headers=[("error_type", b"X")]
+    )
+    await future
+    await asyncio.sleep(0)  # let the delivery callback run
+
+    (call,) = fake.sent
+    assert call["topic"] == "ais.raw.v1.dlq"
+    assert (call["key"], call["value"]) == (b"710000001", b"{not json")
+    assert call["headers"] == [("error_type", b"X")]
+    assert producer.delivered == 1
