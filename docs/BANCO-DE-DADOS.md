@@ -51,7 +51,7 @@ erDiagram
 
 - **Particionada por intervalo de `ts`, uma partição por dia** (`PARTITION BY RANGE (ts)`).
 - PK `(mmsi, ts)`. A chave de partição precisa estar na PK, e é ela que garante a idempotência.
-- Índices por partição: `(mmsi, ts DESC)` para o rastro de um navio e `BRIN(ts)` para varreduras de playback.
+- Índices: a própria PK `(mmsi, ts)` atende o rastro de um navio (um B-tree também é lido de trás para frente; um índice extra `(mmsi, ts DESC)` foi medido e removido por ser redundante) e `BRIN(ts) WITH (autosummarize = on)` atende as varreduras de playback. Medições em [`docs/perf/consultas.md`](perf/consultas.md).
 - **Retenção**: um job diário cria as partições dos próximos 3 dias e faz `DROP` das partições com mais de 7 dias. Apagar uma partição inteira é instantâneo; um `DELETE` em massa não seria. A extensão `pg_partman` pode fazer isso, mas fazer na mão primeiro ajuda a explicar o mecanismo na entrevista.
 
 ### `zones`

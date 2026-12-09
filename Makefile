@@ -5,7 +5,7 @@ COMPOSE := docker compose -f infra/docker-compose.yml $(if $(wildcard .env),--en
 
 .DEFAULT_GOAL := help
 
-.PHONY: help up down logs ps migrate processor reprocess-dlq sim live lint test test-py test-web
+.PHONY: help up down logs ps migrate perf processor reprocess-dlq sim live lint test test-py test-web
 
 help: ## List available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "} {printf "  %-10s %s\n", $$1, $$2}'
@@ -25,6 +25,12 @@ ps: ## Show container status
 
 migrate: ## Apply database migrations (needs `make up`)
 	cd apps/api && DATABASE_URL=$(DB_URL) uv run alembic upgrade head
+
+perf: ## Query-plan analysis on synthetic data in a throwaway database (harbor_perf)
+	docker exec harbor-postgres psql -U harbor -d postgres -qc "DROP DATABASE IF EXISTS harbor_perf" -c "CREATE DATABASE harbor_perf"
+	cd apps/api && DATABASE_URL=postgresql+asyncpg://harbor:harbor@localhost:5432/harbor_perf uv run alembic upgrade head
+	docker exec -i harbor-postgres psql -U harbor -d harbor_perf -q < infra/perf/seed.sql
+	docker exec -i harbor-postgres psql -U harbor -d harbor_perf < infra/perf/queries.sql
 
 processor: ## Run the processor (ais.raw.v1 -> PostgreSQL); needs `make up` and `make migrate`
 	KAFKA_BOOTSTRAP=localhost:9094 DATABASE_URL=$(DB_URL) uv run python -m harbor_processor
