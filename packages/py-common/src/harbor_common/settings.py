@@ -34,6 +34,13 @@ class Settings(BaseSettings):
     # Database. Containers use postgres:5432; from the host use localhost:5432.
     database_url: str = "postgresql+asyncpg://harbor:harbor@localhost:5432/harbor"
 
+    # API
+    jwt_secret: SecretStr = SecretStr("change-me")
+    jwt_ttl_hours: int = Field(default=8, ge=1, le=72)  # one shift
+    ws_flush_ms: int = Field(default=1000, ge=50, le=10_000)
+    # Comma separated origins allowed to call the API from a browser (the Vite dev server).
+    cors_origins: str = "http://localhost:5173"
+
     # AIS source
     ais_source: Literal["simulator", "aisstream", "digitraffic"] = "simulator"
     aisstream_api_key: SecretStr = SecretStr("")

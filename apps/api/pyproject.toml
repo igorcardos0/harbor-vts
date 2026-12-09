@@ -1,13 +1,17 @@
 [project]
 name = "harbor-api"
 version = "0.1.0"
-description = "Harbor VTS API (database schema and migrations now; REST/WebSocket in milestone M3)"
+description = "Harbor VTS API: REST, WebSocket, auth, and the database migrations"
 requires-python = ">=3.12"
 dependencies = [
   "alembic>=1.14",
+  "argon2-cffi>=23.1",
   "asyncpg>=0.30",
+  "fastapi>=0.115",
   "harbor-common",
+  "pyjwt>=2.9",
   "sqlalchemy[asyncio]>=2.0",
+  "uvicorn[standard]>=0.32",
 ]
 
 [tool.uv.sources]

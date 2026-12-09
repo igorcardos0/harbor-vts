@@ -1,0 +1,33 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": { "name": "Canal de acesso", "kind": "channel", "speed_limit_kn": 10 },
+      "geometry": { "type": "Polygon", "coordinates": [[
+        [-46.302, -24.010], [-46.306, -23.915], [-46.339, -23.915], [-46.334, -24.010], [-46.302, -24.010]
+      ]] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "name": "Fundeadouro", "kind": "anchorage", "speed_limit_kn": null },
+      "geometry": { "type": "Polygon", "coordinates": [[
+        [-46.325, -24.075], [-46.255, -24.075], [-46.255, -24.030], [-46.325, -24.030], [-46.325, -24.075]
+      ]] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "name": "Área restrita (duto submarino)", "kind": "restricted", "speed_limit_kn": null },
+      "geometry": { "type": "Polygon", "coordinates": [[
+        [-46.268, -24.047], [-46.256, -24.047], [-46.256, -24.035], [-46.268, -24.035], [-46.268, -24.047]
+      ]] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "name": "Limites do porto", "kind": "port_limits", "speed_limit_kn": null },
+      "geometry": { "type": "Polygon", "coordinates": [[
+        [-46.350, -24.100], [-46.200, -24.100], [-46.200, -23.900], [-46.350, -23.900], [-46.350, -24.100]
+      ]] }
+    }
+  ]
+}
