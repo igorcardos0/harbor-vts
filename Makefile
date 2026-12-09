@@ -5,7 +5,7 @@ COMPOSE := docker compose -f infra/docker-compose.yml $(if $(wildcard .env),--en
 
 .DEFAULT_GOAL := help
 
-.PHONY: help up down logs ps migrate sim live lint test test-py test-web
+.PHONY: help up down logs ps migrate processor reprocess-dlq sim live lint test test-py test-web
 
 help: ## List available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "} {printf "  %-10s %s\n", $$1, $$2}'
@@ -25,6 +25,12 @@ ps: ## Show container status
 
 migrate: ## Apply database migrations (needs `make up`)
 	cd apps/api && DATABASE_URL=$(DB_URL) uv run alembic upgrade head
+
+processor: ## Run the processor (ais.raw.v1 -> PostgreSQL); needs `make up` and `make migrate`
+	KAFKA_BOOTSTRAP=localhost:9094 DATABASE_URL=$(DB_URL) uv run python -m harbor_processor
+
+reprocess-dlq: ## Re-publish dead-lettered messages (ARGS="--error-type X --dry-run")
+	KAFKA_BOOTSTRAP=localhost:9094 uv run python services/processor/scripts/reprocess_dlq.py $(ARGS)
 
 sim: ## Run the AIS simulator against the local Kafka (needs `make up`)
 	KAFKA_BOOTSTRAP=localhost:9094 uv run python -m harbor_ingestor
