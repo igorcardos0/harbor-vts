@@ -10,6 +10,10 @@
 	}
 
 	handle {
+		# FRONT_URL set: the front end lives elsewhere (Vercel); this host serves only /api and /ws.
+		@elsewhere expression `"{$FRONT_URL:}" != ""`
+		redir @elsewhere {$FRONT_URL:}{uri} 302
+
 		root * /srv
 		try_files {path} /index.html
 		file_server

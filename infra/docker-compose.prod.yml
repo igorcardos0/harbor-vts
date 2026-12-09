@@ -126,6 +126,7 @@ services:
     restart: unless-stopped
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+      FRONT_URL: ${FRONT_URL:-}
     ports:
       - "${WEB_PORT:-80}:80"
       - "${HTTPS_PORT:-443}:443"
@@ -134,6 +135,7 @@ services:
     user: root # binds 80/443 and keeps certificates in the volume below
     volumes:
       - caddy-data:/data
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
 
 volumes:
   kafka-data:
