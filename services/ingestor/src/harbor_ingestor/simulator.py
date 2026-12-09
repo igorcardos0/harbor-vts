@@ -358,7 +358,7 @@ class Simulator:
 
     def _scenario_vessels(self, seed: int) -> list[_Vessel]:
         """Four forced scenarios the alert engine and the E2E tests rely on."""
-        meet = (-24.040, -46.350)  # open water west of the anchorage
+        meet = (-24.075, -46.340)  # open bay, south of the anchorages
         leg = 3 * NM_M
 
         def straight(start: tuple[float, float], end: tuple[float, float], kn: float) -> Route:
@@ -390,12 +390,14 @@ class Simulator:
         cross_b = destination(*meet, 90.0, 0.1 * NM_M)
         b_start, b_end = destination(*cross_b, 180.0, leg), destination(*cross_b, 0.0, leg)
 
-        channel = [santos.ENTRANCE, *santos.CHANNEL[:4]]
+        channel = [santos.ENTRANCE, santos.BAY_TURN, santos.MOUTH, *santos.CHANNEL[:4]]
         return [
             make(0, "SIM-COLLISION-A", SHIP_TYPE_CARGO, straight(a_start, a_end, 12.0)),
             make(1, "SIM-COLLISION-B", SHIP_TYPE_CARGO, straight(b_start, b_end, 12.0)),
             # Constantly at 18 kn inside the access channel.
-            make(2, "SIM-SPEEDER", SHIP_TYPE_CARGO, Route.build(channel, [18.0] * 4)),
+            make(
+                2, "SIM-SPEEDER", SHIP_TYPE_CARGO, Route.build(channel, [18.0] * (len(channel) - 1))
+            ),
             # Sails at 10 kn along the coast and goes silent from minute 5 to minute 20.
             make(
                 3,
@@ -449,7 +451,7 @@ class Simulator:
 
         if profile == "anchored":
             spot = destination(
-                *rng.choice(santos.ANCHORAGES), rng.uniform(0, 360), rng.uniform(0, 2500)
+                *rng.choice(santos.ANCHORAGES), rng.uniform(0, 360), rng.uniform(0, 800)
             )
             route = Route.build([spot, destination(*spot, 0.0, 50.0)], [0.1])
             vessel = _Vessel(route=route, dwell_at_start_ms=FOREVER_MS, **common)
@@ -473,7 +475,7 @@ class Simulator:
         berth_dwell = rng.randint(2 * 3600, 10 * 3600) * 1000
         if profile == "anchorage_to_berth":
             spot = destination(
-                *rng.choice(santos.ANCHORAGES), rng.uniform(0, 360), rng.uniform(0, 1500)
+                *rng.choice(santos.ANCHORAGES), rng.uniform(0, 360), rng.uniform(0, 600)
             )
             route = santos.route_anchorage_to_berth(spot, channel_index)
             anchor_dwell = rng.randint(20 * 60, 90 * 60) * 1000
@@ -499,7 +501,7 @@ class Simulator:
         else:  # somewhere along the route
             vessel.s = rng.uniform(0, route.length_m)
             vessel.direction = rng.choice([1, -1])
-        vessel.lane_offset_m = rng.uniform(30.0, 120.0)  # the channel is narrow
+        vessel.lane_offset_m = rng.uniform(20.0, 80.0)  # the channel is narrow
         vessel.refresh_cog()
         return vessel
 

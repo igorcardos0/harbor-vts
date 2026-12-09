@@ -108,11 +108,11 @@ def test_golden_event_ids_for_the_e2e_seed() -> None:
         for m in run(seed=42, vessels=50, seconds=600)
     ]
     digest = hashlib.sha256("".join(e.event_id for e in envelopes).encode()).hexdigest()
-    assert len(envelopes) == 2012
+    assert len(envelopes) == 2024
     assert digest == GOLDEN_DIGEST
 
 
-GOLDEN_DIGEST = "99f414d2f1bdd4fa1f172b56e0ba82f9428464700ee1460e43148ba701334bf7"
+GOLDEN_DIGEST = "fb88a355a5dbd506d73068e5cca1cad9dbdab1196695312b8aa0a20448c7f569"
 
 
 # -- construction --------------------------------------------------------------------------
