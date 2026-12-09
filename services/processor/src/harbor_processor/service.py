@@ -34,6 +34,27 @@ from harbor_processor.retry import Interrupted, Retrier
 TOPIC_RAW = "ais.raw.v1"
 TOPIC_DLQ = "ais.raw.v1.dlq"
 
+
+@dataclass(frozen=True, slots=True)
+class Topics:
+    """Topic names. The defaults are the real ones; tests use a unique suffix per test so that
+    they can share one broker without seeing each other's messages."""
+
+    raw: str = TOPIC_RAW
+    dlq: str = TOPIC_DLQ
+    position: str = TOPIC_POSITION
+    static: str = TOPIC_STATIC
+
+    @classmethod
+    def with_suffix(cls, suffix: str) -> Topics:
+        return cls(
+            f"{TOPIC_RAW}.{suffix}",
+            f"{TOPIC_DLQ}.{suffix}",
+            f"{TOPIC_POSITION}.{suffix}",
+            f"{TOPIC_STATIC}.{suffix}",
+        )
+
+
 log = get_logger(__name__)
 
 
@@ -77,6 +98,7 @@ class Processor:
         publisher: Publisher,
         stop: asyncio.Event,
         retrier: Retrier | None = None,
+        topics: Topics | None = None,
         batch_size: int = 500,
         poll_ms: int = 500,
     ) -> None:
@@ -85,6 +107,7 @@ class Processor:
         self._publisher = publisher
         self._stop = stop
         self._retrier = retrier or Retrier(stop)
+        self._topics = topics or Topics()
         self._batch_size = batch_size
         self._poll_ms = poll_ms
         self.stats: Counter[str] = Counter()
@@ -135,7 +158,7 @@ class Processor:
             raise InvalidMessage("event is not a JSON object")
         validate_event(event)
         if event["event_type"] != "ais.raw":
-            raise InvalidMessage(f"unexpected event_type {event['event_type']!r} on {TOPIC_RAW}")
+            raise InvalidMessage(f"unexpected event_type {event['event_type']!r}")
         if event["payload"]["msg_type"] == "ShipStaticData":
             return normalize_static(event)
         return normalize_position(event)
@@ -203,8 +226,12 @@ class Processor:
         pos = [p for _, p in positions]
         sta = [s for _, s in statics]
         await self._store.save(pos, sta)
-        futures = [await self._publisher.publish(TOPIC_POSITION, position_event(p)) for p in pos]
-        futures += [await self._publisher.publish(TOPIC_STATIC, static_event(s)) for s in sta]
+        futures = [
+            await self._publisher.publish(self._topics.position, position_event(p)) for p in pos
+        ]
+        futures += [
+            await self._publisher.publish(self._topics.static, static_event(s)) for s in sta
+        ]
         await asyncio.gather(*futures)  # raises if Kafka did not acknowledge
         self.stats["positions"] += len(pos)
         self.stats["statics"] += len(sta)
@@ -228,7 +255,7 @@ class Processor:
             ]
             futures.append(
                 await self._publisher.publish_raw(
-                    TOPIC_DLQ, key=record.key, value=record.value, headers=headers
+                    self._topics.dlq, key=record.key, value=record.value, headers=headers
                 )
             )
             log.warning(

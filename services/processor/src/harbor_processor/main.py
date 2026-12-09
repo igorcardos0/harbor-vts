@@ -6,6 +6,7 @@ import asyncio
 import contextlib
 import signal
 import sys
+from collections import Counter
 from typing import Any
 
 from aiokafka import AIOKafkaConsumer
@@ -14,7 +15,7 @@ from harbor_common.kafka import EventProducer
 from harbor_common.log import bind_correlation_id, configure_logging, get_logger
 from harbor_common.settings import Settings
 from harbor_processor.retry import Interrupted, Retrier
-from harbor_processor.service import TOPIC_RAW, Processor
+from harbor_processor.service import Processor, Topics
 from harbor_processor.store import Store
 
 GROUP_ID = "processor"
@@ -37,48 +38,63 @@ async def maintain_partitions(store: Store, stop: asyncio.Event) -> None:
             await asyncio.wait_for(stop.wait(), timeout=MAINTENANCE_EVERY_S)
 
 
-async def amain() -> int:
-    settings = Settings()
-    configure_logging("processor", settings.log_level)
-    log = get_logger("harbor_processor")
-    bind_correlation_id()
+async def serve(
+    *,
+    bootstrap: str,
+    dsn: str,
+    stop: asyncio.Event,
+    topics: Topics | None = None,
+    validate_contracts: bool = True,
+    group_id: str = GROUP_ID,
+    retrier: Retrier | None = None,
+) -> Counter[str]:
+    """Run the processor until `stop` is set; returns the final counters.
 
-    stop = asyncio.Event()
-    loop = asyncio.get_running_loop()
-    for sig in (signal.SIGINT, signal.SIGTERM):
-        loop.add_signal_handler(sig, stop.set)
-    retrier = Retrier(stop)
+    Separate from `amain` so the integration tests can run the real thing (real consumer, real
+    store, real producer) without touching process signals.
+    """
+    topics = topics or Topics()
+    log = get_logger("harbor_processor")
+    retrier = retrier or Retrier(stop)
 
     # Dependencies may still be starting (docker compose): wait for them instead of crashing.
     consumer: Any = AIOKafkaConsumer(
-        TOPIC_RAW,
-        bootstrap_servers=settings.kafka_bootstrap,
-        group_id=GROUP_ID,
+        topics.raw,
+        bootstrap_servers=bootstrap,
+        group_id=group_id,
         client_id="harbor-processor",
         enable_auto_commit=False,  # the offset is committed only after the database write
         auto_offset_reset="earliest",
     )
-    producer = EventProducer(
-        settings.kafka_bootstrap, validate=settings.validate_contracts, client_id="harbor-processor"
-    )
+    producer = EventProducer(bootstrap, validate=validate_contracts, client_id="harbor-processor")
     store: Store | None = None
+    stats: Counter[str] = Counter()
     try:
         try:
-            store = await retrier.run(lambda: Store.connect(settings.asyncpg_dsn))
+            store = await retrier.run(lambda: Store.connect(dsn))
             await store.maintain_partitions()  # before the first insert, not an hour later
             await retrier.run(producer.start)
             await retrier.run(consumer.start)
         except Interrupted:
-            return 0
-        log.info("processor_started", bootstrap=settings.kafka_bootstrap, topic=TOPIC_RAW)
+            return stats
+        log.info("processor_started", bootstrap=bootstrap, topic=topics.raw)
 
-        processor = Processor(consumer=consumer, store=store, publisher=producer, stop=stop)
+        processor = Processor(
+            consumer=consumer,
+            store=store,
+            publisher=producer,
+            stop=stop,
+            retrier=retrier,
+            topics=topics,
+        )
         maintenance = asyncio.create_task(maintain_partitions(store, stop))
         try:
             await processor.run()
         finally:
-            stop.set()
-            await maintenance
+            stats = processor.stats
+            maintenance.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await maintenance
             log.info("processor_stopped", **processor.stats)
     finally:
         # No commit here on purpose: whatever was not committed is redelivered and is idempotent.
@@ -88,6 +104,25 @@ async def amain() -> int:
             await producer.stop()
         if store is not None:
             await store.close()
+    return stats
+
+
+async def amain() -> int:
+    settings = Settings()
+    configure_logging("processor", settings.log_level)
+    bind_correlation_id()
+
+    stop = asyncio.Event()
+    loop = asyncio.get_running_loop()
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        loop.add_signal_handler(sig, stop.set)
+
+    await serve(
+        bootstrap=settings.kafka_bootstrap,
+        dsn=settings.asyncpg_dsn,
+        stop=stop,
+        validate_contracts=settings.validate_contracts,
+    )
     return 0
 
 

@@ -19,7 +19,7 @@ from aiokafka import AIOKafkaConsumer, TopicPartition
 from harbor_common.kafka import EventProducer
 from harbor_common.log import configure_logging, get_logger
 from harbor_common.settings import Settings
-from harbor_processor.service import TOPIC_DLQ, TOPIC_RAW
+from harbor_processor.service import Topics
 
 log = get_logger(__name__)
 
@@ -37,9 +37,14 @@ async def _caught_up(consumer: Any, partitions: list[TopicPartition], end: dict[
 
 
 async def reprocess(
-    bootstrap: str, *, error_type: str | None = None, dry_run: bool = False
+    bootstrap: str,
+    *,
+    error_type: str | None = None,
+    dry_run: bool = False,
+    topics: Topics | None = None,
 ) -> Counter[str]:
     """Replay what is in the DLQ *now* (a snapshot: messages added meanwhile are not chased)."""
+    topics = topics or Topics()
     counts: Counter[str] = Counter()
     consumer: Any = AIOKafkaConsumer(
         bootstrap_servers=bootstrap, group_id=None, enable_auto_commit=False
@@ -49,7 +54,7 @@ async def reprocess(
     await producer.start()
     try:
         partitions = [
-            TopicPartition(TOPIC_DLQ, p) for p in consumer.partitions_for_topic(TOPIC_DLQ) or ()
+            TopicPartition(topics.dlq, p) for p in consumer.partitions_for_topic(topics.dlq) or ()
         ]
         if not partitions:
             return counts
@@ -69,7 +74,7 @@ async def reprocess(
                     if dry_run:
                         counts["would_republish"] += 1
                         continue
-                    target = headers.get("original_topic", TOPIC_RAW)
+                    target = headers.get("original_topic", topics.raw)
                     futures.append(
                         await producer.publish_raw(target, key=record.key, value=record.value)
                     )
