@@ -1,0 +1,61 @@
+"""Entry point: `python -m harbor_ingestor`."""
+
+from __future__ import annotations
+
+import asyncio
+import signal
+import sys
+from datetime import UTC, datetime
+
+from harbor_common.kafka import EventProducer
+from harbor_common.log import bind_correlation_id, configure_logging, get_logger
+from harbor_common.settings import Settings
+from harbor_ingestor.pipeline import report_stats, run_simulator
+from harbor_ingestor.simulator import Simulator
+
+
+async def amain() -> int:
+    settings = Settings()
+    configure_logging("ingestor", settings.log_level)
+    log = get_logger("harbor_ingestor")
+    bind_correlation_id()
+
+    if settings.ais_source != "simulator":
+        log.error("source_not_available", source=settings.ais_source)
+        return 2
+
+    producer = EventProducer(
+        settings.kafka_bootstrap,
+        validate=settings.validate_contracts,
+        client_id="harbor-ingestor",
+    )
+    try:
+        await producer.start()
+    except Exception as exc:  # aiokafka raises several connection error types
+        log.error("kafka_unavailable", bootstrap=settings.kafka_bootstrap, error=repr(exc))
+        return 1
+
+    stop = asyncio.Event()
+    loop = asyncio.get_running_loop()
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        loop.add_signal_handler(sig, stop.set)
+
+    simulator = Simulator(
+        seed=settings.sim_seed,
+        vessels=settings.sim_vessels,
+        start=settings.virtual_start(datetime.now(UTC)),
+    )
+    log.info("ingestor_started", bootstrap=settings.kafka_bootstrap, source="simulator")
+    try:
+        await asyncio.gather(
+            run_simulator(simulator, producer, stop, speed=settings.sim_speed),
+            report_stats(producer, stop),
+        )
+    finally:
+        await producer.stop()  # flushes what is still queued
+        log.info("ingestor_stopped", delivered=producer.delivered, failed=producer.failed)
+    return 0
+
+
+def main() -> None:
+    sys.exit(asyncio.run(amain()))
