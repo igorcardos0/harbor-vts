@@ -23,13 +23,13 @@ ps: ## Show container status
 lint: ## Ruff, mypy and web lint
 	uv run ruff check .
 	uv run ruff format --check .
-	uv run mypy packages/py-common/src
+	uv run mypy packages/py-common/src services/ingestor/src
 	pnpm --dir apps/web run lint
 
 test: test-py test-web ## Run every test suite
 
 test-py: ## Python tests
-	uv run pytest packages/py-common
+	uv run pytest packages/py-common services/ingestor
 
 test-web: ## Web tests
 	pnpm --dir apps/web run test
