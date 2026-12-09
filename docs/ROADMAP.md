@@ -76,7 +76,7 @@ Checklist dos marcos do projeto. Cada item vira um commit; ao fechar um marco o 
 - [x] Storybook com os componentes de `shared/ui` (temas claro e escuro)
 - [x] k6: 500 clientes WS (feito, achou e corrigiu o excesso de alertas); a ingestão de 5.000 msg/s não foi atingida (~2.400 msg/s): `docs/perf/carga.md`
 - [x] Métricas Prometheus em todos os serviços (`make obs` sobe o Prometheus; Grafana ficou de fora: o Prometheus já mostra os gráficos que importam)
-- [ ] (Opcional) WebSocket + parse num Web Worker com transferables; medir o ganho
+- [x] (Opcional) WebSocket + parse num Web Worker: medido e descartado, o parse custa 0,18 ms por quadro de 300 navios ([ADR 0008](adr/0008-sem-web-worker.md))
 - [x] Seção "Performance" do README preenchida com números reais
 
 ## M8 — Deploy e acabamento
