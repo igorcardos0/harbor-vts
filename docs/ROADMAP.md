@@ -16,7 +16,7 @@ Checklist dos marcos do projeto. Cada item vira um commit; ao fechar um marco o 
 ## M1 — Ingestão
 - [x] `py-common`: envelope, settings (pydantic-settings), logging JSON, producer Kafka
 - [x] Simulador determinístico (seed, N navios, rotas de Santos, mensagens tipo 1/5, cenários forçados de colisão, velocidade e perda de sinal)
-- [ ] Cliente AISStream com reconexão e backoff (ativado por `AIS_SOURCE=aisstream`) — **em espera**: a documentação da AISStream anuncia o encerramento do serviço em 31/12/2026 (informação a confirmar em aisstream.io/documentation). Decisão pendente: implementar mesmo assim, trocar por outra fonte ou descartar o item.
+- [x] Cliente AISStream com reconexão e backoff (ativado por `AIS_SOURCE=aisstream`) — implementado e testado contra servidor WebSocket falso; **não validado com dados reais** (serviço encerra em 31/12/2026 e não cria mais chaves, ver `docs/adr/0004-fonte-ais.md`). O simulador segue como fonte padrão.
 - [x] Publicação em `ais.raw.v1` com chave = MMSI e `event_id` determinístico
 - [x] Testes: event_id estável, simulador reproduzível com a mesma seed
 - [x] `make sim` funcionando e mensagens visíveis no kafka-ui

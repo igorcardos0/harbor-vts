@@ -55,6 +55,10 @@ Open http://localhost:8080 → Topics → `ais.raw.v1` → Messages to watch the
 
 Planned for the next milestones: `make migrate` (M2) and the web app at http://localhost:5173 (M4).
 
+### Data sources
+
+`AIS_SOURCE=simulator` (default) or `aisstream`. The AISStream.io service announces its shutdown for 2026-12-31 and no longer issues API keys, so the client is kept as a tested adapter but the simulator is the supported source. Details and the alternatives evaluated are in [`docs/adr/0004-fonte-ais.md`](docs/adr/0004-fonte-ais.md).
+
 ### Simulator
 
 300 vessels by default (`SIM_VESSELS`, 4 to 5000), deterministic for a given `SIM_SEED`. Set `SIM_START=2026-12-09T12:00:00Z` to also fix the virtual clock, which makes every `event_id` reproducible. `SIM_SPEED=60` runs a minute of traffic per second.
