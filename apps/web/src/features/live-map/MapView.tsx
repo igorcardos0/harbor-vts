@@ -1,5 +1,5 @@
 import { MapboxOverlay } from "@deck.gl/mapbox";
-import { useAtomValue, useSetAtom } from "jotai";
+import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import * as maplibregl from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-csp-worker.js?url";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -47,7 +47,7 @@ export function MapView({ zones, trail, cpaPairs, onBbox, onMap, extrapolate = t
   const hiddenGroups = useAtomValue(hiddenGroupsAtom);
   const showStopped = useAtomValue(showStoppedAtom);
   const layerToggles = useAtomValue(mapLayersAtom);
-  const focus = useAtomValue(focusAtom);
+  const [focus, setFocus] = useAtom(focusAtom);
 
   // The frame loop reads the latest props through this ref instead of being re-created.
   const live = useRef({
@@ -186,13 +186,15 @@ export function MapView({ zones, trail, cpaPairs, onBbox, onMap, extrapolate = t
   }, [layerToggles.seamap]);
 
   useEffect(() => {
-    if (focus)
-      mapRef.current?.flyTo({
-        center: [focus.lon, focus.lat],
-        zoom: focus.zoom ?? 13,
-        duration: 900,
-      });
-  }, [focus]);
+    if (!focus) return;
+    mapRef.current?.flyTo({
+      center: [focus.lon, focus.lat],
+      zoom: focus.zoom ?? 13,
+      duration: 900,
+    });
+    // One-shot request: without this, coming back to the map (another route) flies there again.
+    setFocus(null);
+  }, [focus, setFocus]);
 
   // MapLibre's own CSS sets the map element to `position: relative`, so the absolute
   // positioning lives on a wrapper and the map just fills it.
