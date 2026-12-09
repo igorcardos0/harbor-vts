@@ -1,0 +1,20 @@
+[project]
+name = "harbor-alerts"
+version = "0.1.0"
+description = "Harbor VTS alert engine: vessel.position.v1 -> alerts (zones, speed, CPA/TCPA, AIS lost)"
+requires-python = ">=3.12"
+dependencies = [
+  "asyncpg>=0.30",
+  "harbor-common",
+  "shapely>=2.0",
+]
+
+[tool.uv.sources]
+harbor-common = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/harbor_alerts"]
