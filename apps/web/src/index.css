@@ -1,0 +1,41 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg: #08121d;
+  --color-panel: #0d1b2a;
+  --color-panel-2: #12263a;
+  --color-line: #1e3a52;
+  --color-ink: #e2e8f0;
+  --color-muted: #8aa0b6;
+  --color-accent: #38bdf8;
+  --color-danger: #f87171;
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+/* Coordinates, speeds and times line up when digits have the same width. */
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.maplibregl-ctrl-attrib {
+  background: rgba(8, 18, 29, 0.7) !important;
+  color: var(--color-muted) !important;
+}
+.maplibregl-ctrl-attrib a {
+  color: var(--color-muted) !important;
+}
