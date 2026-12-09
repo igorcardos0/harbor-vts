@@ -36,13 +36,23 @@ flowchart LR
 Python 3.12 · FastAPI · asyncio · aiokafka · Kafka · PostgreSQL 16 + PostGIS · SQLAlchemy 2 · Alembic · React · TypeScript · Vite · MapLibre GL · deck.gl · TanStack Query · Jotai · Tailwind · Radix · Storybook · pytest · Vitest · Playwright · k6 · Docker · GitHub Actions
 
 ## Running locally
+
+Requirements: Docker with Compose, [uv](https://docs.astral.sh/uv/), Node 22+ and pnpm.
+
+Current state (milestone M0): infrastructure and tooling only. Services, API and web app arrive in the next milestones.
+
 ```bash
 cp .env.example .env
-make up        # infra + services + web
-make migrate
-make sim       # starts simulated traffic
-# open http://localhost:5173
+uv sync --all-packages   # Python workspace
+make up                  # Kafka (KRaft), topics, PostGIS, kafka-ui at http://localhost:8080
+make lint
+make test
+make down
 ```
+
+Planned for the next milestones: `make migrate` (M2), `make sim` (M1) and the web app at http://localhost:5173 (M4).
+
+Kafka is reachable from the host at `localhost:9094` and from other containers at `kafka:9092`.
 
 ## Technical decisions
 See [`docs/adr`](docs/adr).
