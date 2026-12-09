@@ -54,7 +54,7 @@ Checklist dos marcos do projeto. Cada item vira um commit; ao fechar um marco o 
 - [x] Cabeçalho com estatísticas
 - [x] Testes Vitest (store, format, deadReckoning, VesselPanel)
 - [x] Medir FPS com 300 / 2.000 navios e anotar em `docs/perf/frontend.md`
-- [ ] **GIF do mapa ao vivo no README** (por enquanto o README usa uma captura de tela, `docs/img/console.jpg`; o GIF entra quando o M5 trouxer os alertas na tela)
+- [x] GIF do mapa ao vivo no README (`docs/img/harbor-vts-demo.gif`)
 
 ## M5 — Alertas e zonas
 - [x] Serviço `alert-engine` (estado em memória por navio + grid espacial para pares candidatos)

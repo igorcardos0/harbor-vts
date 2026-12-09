@@ -5,7 +5,9 @@ Ingests AIS data, processes it through Kafka, stores it in PostgreSQL/PostGIS an
 
 > 🚧 Em construção. Veja o progresso em [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
-<!-- Coloque aqui um GIF do mapa ao vivo quando o marco M4 estiver pronto -->
+![Harbor VTS: live map with collision alerts, vessel panel and playback](docs/img/harbor-vts-demo.gif)
+
+Live map with the simulated traffic of the Port of Santos, a collision alert, the vessel panel and the playback of the last minutes.
 
 ## Features
 - Live map with hundreds or thousands of vessels (MapLibre + deck.gl, WebGL)
