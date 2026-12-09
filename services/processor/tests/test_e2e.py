@@ -17,8 +17,8 @@ import asyncpg
 import pytest
 from aiokafka import AIOKafkaConsumer
 from factories import T0, position_value
+from processor_support import TcpProxy
 
-from conftest import TcpProxy
 from harbor_common.contracts import validate_event
 from harbor_common.envelope import format_ts
 from harbor_common.kafka import EventProducer

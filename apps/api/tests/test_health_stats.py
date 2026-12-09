@@ -1,8 +1,8 @@
 import httpx
 import pytest
+from api_support import make_settings
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from conftest import make_settings
 from harbor_api.app import create_app
 from harbor_api.db import make_engine
 from harbor_api.live import LiveHub
@@ -57,7 +57,7 @@ async def test_unexpected_errors_do_not_leak_details(engine: AsyncEngine) -> Non
 async def test_stats_for_the_header(
     client: httpx.AsyncClient, viewer: dict[str, str], hub: LiveHub, data: object
 ) -> None:
-    from conftest import Data
+    from api_support import Data
 
     assert isinstance(data, Data)
     await data.vessel(1)

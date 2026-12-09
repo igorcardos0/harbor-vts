@@ -4,8 +4,8 @@ from datetime import UTC, datetime, timedelta
 import httpx
 import jwt
 import pytest
+from api_support import TEST_SECRET, auth
 
-from conftest import TEST_SECRET, auth
 from harbor_api.security import User, create_token, hash_password, verify_password
 
 pytestmark = pytest.mark.integration

@@ -2,8 +2,8 @@ from datetime import UTC, datetime, timedelta
 
 import httpx
 import pytest
+from api_support import SANTOS_BBOX, Data
 
-from conftest import SANTOS_BBOX, Data
 from harbor_api import limits
 
 pytestmark = pytest.mark.integration

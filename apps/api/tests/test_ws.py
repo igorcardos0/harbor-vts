@@ -7,10 +7,10 @@ from datetime import timedelta
 from typing import Any
 
 import pytest
+from api_support import TEST_SECRET, make_settings
 from starlette.testclient import TestClient, WebSocketTestSession
 from starlette.websockets import WebSocketDisconnect
 
-from conftest import TEST_SECRET, make_settings
 from harbor_api.app import create_app
 from harbor_api.live import LiveHub
 from harbor_api.security import User, create_token
