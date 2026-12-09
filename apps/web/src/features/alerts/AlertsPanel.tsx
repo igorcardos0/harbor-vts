@@ -6,7 +6,8 @@ import { formatAge } from "../../shared/lib/format";
 import { canAcknowledge, sessionAtom } from "../auth/session";
 import { focusAtom, selectedMmsiAtom } from "../live-map/atoms";
 import { vesselStore } from "../live-map/vesselStore";
-import { SEVERITY_RANK, TYPE_LABEL, describe, severityStyle } from "./alertInfo";
+import { SeverityBadge } from "../../shared/ui/SeverityBadge";
+import { SEVERITY_RANK, TYPE_LABEL, describe } from "./alertInfo";
 
 /** Open and acknowledged alerts, most severe first, then most recent. */
 export function useActiveAlerts() {
@@ -42,7 +43,6 @@ export function AlertCard({ alert, nowMs }: { alert: Alert; nowMs: number }) {
   const queryClient = useQueryClient();
   const setSelected = useSetAtom(selectedMmsiAtom);
   const setFocus = useSetAtom(focusAtom);
-  const sev = severityStyle(alert.severity);
   const acknowledged = alert.state === "acknowledged";
 
   const ack = useMutation({
@@ -65,12 +65,7 @@ export function AlertCard({ alert, nowMs }: { alert: Alert; nowMs: number }) {
       className={`rounded-lg border p-3 ${acknowledged ? "border-line bg-panel-2/40 opacity-75" : "border-line bg-panel-2"}`}
     >
       <div className="flex items-center justify-between gap-2">
-        <span
-          className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-semibold tracking-wide ${sev.cls}`}
-        >
-          <span aria-hidden="true">{sev.symbol}</span>
-          {sev.label}
-        </span>
+        <SeverityBadge severity={alert.severity} />
         <span className="num text-xs text-muted">{formatAge(ageS)}</span>
       </div>
       <h3 className="mt-1.5 text-sm font-semibold">{TYPE_LABEL[alert.type] ?? alert.type}</h3>

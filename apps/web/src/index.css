@@ -9,7 +9,24 @@
   --color-muted: #8aa0b6;
   --color-accent: #38bdf8;
   --color-danger: #f87171;
+  --color-warn: #fcd34d;
+  --color-info: #7dd3fc;
   --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+/* Light theme: the same tokens with other values, so no component needs a `dark:` variant.
+   The app itself is dark (a control room); the light theme exists for Storybook and print. */
+:root[data-theme="light"] {
+  --color-bg: #f4f7fb;
+  --color-panel: #ffffff;
+  --color-panel-2: #eaf0f7;
+  --color-line: #cbd5e1;
+  --color-ink: #0f172a;
+  --color-muted: #475569;
+  --color-accent: #0369a1;
+  --color-danger: #b91c1c;
+  --color-warn: #b45309;
+  --color-info: #0369a1;
 }
 
 html,
