@@ -1,0 +1,14 @@
+{
+  "name": "@harbor/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Harbor VTS operator console (Vite + React + TypeScript). Scaffolded in milestone M4.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "lint": "echo \"web: no lint yet (M4)\"",
+    "test": "echo \"web: no tests yet (M4)\""
+  }
+}
