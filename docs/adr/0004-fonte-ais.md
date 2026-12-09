@@ -27,5 +27,5 @@ Nenhuma alternativa gratuita cobre o Brasil com streaming. Isso reforça a decis
 
 ## Consequências
 - A demo pública roda com o simulador, como já previsto no M8.
-- Se for útil mostrar dado real, um adaptador Digitraffic (outra região, outro bbox) é viável sem mexer no resto do pipeline.
+- Para mostrar dado real, a Digitraffic foi adicionada como segunda fonte ao vivo (outra região, outro bbox), sem mexer no resto do pipeline: ver ADR 0005.
 - Os valores "indisponível" e o formato de `MetaData` da AISStream não são documentados; o `processor` usa os do padrão ITU-R M.1371 e lê a posição só de `Message.<tipo>` (ver `docs/EVENTOS.md`).

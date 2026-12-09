@@ -57,7 +57,15 @@ Planned for the next milestones: `make migrate` (M2) and the web app at http://l
 
 ### Data sources
 
-`AIS_SOURCE=simulator` (default) or `aisstream`. The AISStream.io service announces its shutdown for 2026-12-31 and no longer issues API keys, so the client is kept as a tested adapter but the simulator is the supported source. Details and the alternatives evaluated are in [`docs/adr/0004-fonte-ais.md`](docs/adr/0004-fonte-ais.md).
+`AIS_SOURCE` selects where the traffic comes from. Every source is converted to the same event format.
+
+| `AIS_SOURCE` | What it is | Command |
+|---|---|---|
+| `simulator` (default) | deterministic traffic in Santos, always available | `make sim` |
+| `digitraffic` | **real live traffic** in the Gulf of Finland (Fintraffic open data, MQTT over WebSocket) | `make live` |
+| `aisstream` | AISStream.io client; the service shuts down on 2026-12-31 and no longer issues keys, so it is only tested against a fake server | needs `AISSTREAM_API_KEY` |
+
+Why these choices: [`docs/adr/0004-fonte-ais.md`](docs/adr/0004-fonte-ais.md) and [`docs/adr/0005-digitraffic.md`](docs/adr/0005-digitraffic.md). What each piece is for: [`docs/GUIA-DO-PROJETO.md`](docs/GUIA-DO-PROJETO.md). Real data: Fintraffic / digitraffic.fi.
 
 ### Simulator
 

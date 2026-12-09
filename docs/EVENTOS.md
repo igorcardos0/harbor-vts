@@ -26,7 +26,7 @@
   "payload": { }
 }
 ```
-- `source`: `aisstream` | `simulator` (o campo já prevê `radar` no futuro).
+- `source`: `aisstream` | `digitraffic` | `simulator` (o campo já prevê `radar` no futuro). Valores novos são aditivos dentro do `v1` (ver ADR 0005).
 - `event_id` = `sha256(source|mmsi|occurred_at|lat|lon|msg_type)`. **Determinístico**: a mesma mensagem recebida duas vezes gera o mesmo id. Essa é a base da idempotência.
 
 ## Contratos (JSON Schema em `packages/contracts/events/`)
