@@ -115,7 +115,7 @@ See [`docs/adr`](docs/adr).
 
 ## Performance
 
-Measured on a development machine (WSL2, Docker, everything on one host), single processor instance. Final numbers come in milestone M7.
+Measured on a development machine (WSL2, Docker, everything on one host), single processor instance. 
 
 | What | Result |
 |---|---|
@@ -125,6 +125,7 @@ Measured on a development machine (WSL2, Docker, everything on one host), single
 | Track of one vessel, 1 h, 2.6M rows in `positions` | 0.69 ms (85 ms without the primary-key index) |
 | Playback sample, 10 min of a whole area | 18 ms with BRIN summarized (150 ms before) |
 | WebSocket, 300 vessels | 1 frame/s per client, 1 item per vessel per frame, however many messages arrive |
+| WebSocket, 500 simultaneous clients (k6) | all connected, connect p95 31 ms, 0 frames dropped, 1.6 MB/s in total ([details](docs/perf/carga.md)) |
 | Map, 300 / 2,000 / 5,000 vessels | 113 / 105 / 110 FPS on the page, feed updating every second ([details](docs/perf/frontend.md)) |
 
 Query plans and the two index problems they exposed: [`docs/perf/consultas.md`](docs/perf/consultas.md).

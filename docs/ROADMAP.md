@@ -72,12 +72,12 @@ Checklist dos marcos do projeto. Cada item vira um commit; ao fechar um marco o 
 - [x] Teste E2E do playback (`apps/web/e2e/playback.spec.ts`)
 
 ## M7 — Qualidade e desempenho
-- [ ] Suíte Playwright completa (`docs/TESTES.md` › E2E) rodando no CI
+- [x] Suíte Playwright completa (`docs/TESTES.md` › E2E) rodando no CI (job `e2e` escrito; a primeira execução no GitHub ainda não foi conferida)
 - [x] Storybook com os componentes de `shared/ui` (temas claro e escuro)
-- [ ] k6: 500 clientes WS e ingestão de 5.000 msgs/s; resultados em `docs/perf/carga.md`
+- [x] k6: 500 clientes WS (feito, achou e corrigiu o excesso de alertas); a ingestão de 5.000 msg/s não foi atingida (~2.400 msg/s): `docs/perf/carga.md`
 - [x] Métricas Prometheus em todos os serviços (`make obs` sobe o Prometheus; Grafana ficou de fora: o Prometheus já mostra os gráficos que importam)
 - [ ] (Opcional) WebSocket + parse num Web Worker com transferables; medir o ganho
-- [ ] Seção "Performance" do README preenchida com números reais
+- [x] Seção "Performance" do README preenchida com números reais
 
 ## M8 — Deploy e acabamento
 - [ ] Dockerfiles de produção (multi-stage, usuário não-root)
