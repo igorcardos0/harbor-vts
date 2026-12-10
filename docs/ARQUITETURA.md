@@ -59,7 +59,7 @@ harbor-vts/
 │       ├── src/
 │       │   ├── app/               # rotas, providers
 │       │   ├── features/          # live-map, vessel-panel, alerts, playback, zones, auth
-│       │   ├── shared/ui/         # átomos e moléculas (Radix + Tailwind)
+│       │   ├── shared/ui/         # átomos e moléculas (componentes próprios + Tailwind)
 │       │   ├── shared/lib/        # ws client, api client, geo utils
 │       │   └── shared/types/      # gerados de packages/contracts
 │       ├── e2e/                   # Playwright

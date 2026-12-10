@@ -13,9 +13,9 @@ fonte AIS ──► ingestor ──► Kafka (ais.raw.v1) ──► processor �
  Digitraffic)
 ```
 
-Hoje (fim do M4) existe o caminho inteiro até a tela: fonte → ingestor → Kafka → processor → PostgreSQL/PostGIS → API (REST e WebSocket) → mapa no navegador. Faltam os alertas (M5), o playback (M6) e o acabamento (M7).
+O caminho inteiro existe: fonte → ingestor → Kafka → processor → PostgreSQL/PostGIS → API (REST e WebSocket) → mapa no navegador, com o motor de alertas, o playback, os testes de carga e o deploy em produção (ver o [DEPLOY](DEPLOY.md)).
 
-## Como ver funcionando hoje
+## Como ver funcionando
 
 ```bash
 make up                         # sobe Kafka, PostGIS e kafka-ui

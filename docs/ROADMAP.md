@@ -43,7 +43,7 @@ Checklist dos marcos do projeto. Cada item vira um commit; ao fechar um marco o 
 - [x] Testes de rotas, perfis e WebSocket
 
 ## M4 — Front: mapa ao vivo
-- [x] Vite + React + TS strict, Tailwind, Radix, Jotai, TanStack Query, React Router
+- [x] Vite + React + TS strict, Tailwind, Jotai, TanStack Query, React Router
 - [x] Tipos gerados do OpenAPI (`pnpm run types`)
 - [x] Tela de login e rota protegida
 - [x] MapLibre + estilo escuro + camada OpenSeaMap
@@ -84,7 +84,8 @@ Checklist dos marcos do projeto. Cada item vira um commit; ao fechar um marco o 
 - [x] Deploy numa VPS (Hetzner) com Compose + Caddy (HTTPS via sslip.io) em modo simulador; o Caddy repassa `/api` e `/ws`
 - [x] Deploy do web na Vercel (`VITE_API_URL` aponta para a API; CORS por `CORS_ORIGINS`; o WebSocket vai direto ao VPS, não pelas reescritas da Vercel); a raiz do VPS redireciona para a Vercel (`FRONT_URL`)
 - [x] Acesso de visitante: `POST /auth/guest` emite um token `viewer` de 2 h, sem conta nem senha (`GUEST_LOGIN=true`, 30 req/min por IP)
-- [ ] README final: GIF, diagrama, como rodar, decisões, números, link da demo e usuário de teste (viewer)
+- [x] README final: GIF, diagrama, como rodar, stack, números, link da demo com acesso de visitante, licença e créditos
+- [x] Documentação de deploy (`docs/DEPLOY.md`), lista de tecnologias (`docs/STACK.md`), `SECURITY.md`, `CONTRIBUTING.md` e índice em `docs/README.md`
 - [ ] Projeto fixado no perfil do GitHub
 
 ## M9 — Extras (opcional)

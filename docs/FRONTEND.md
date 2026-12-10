@@ -12,7 +12,7 @@
 | Dados REST | TanStack Query |
 | Estado de UI | Jotai |
 | Estilo | Tailwind CSS + tokens de tema em CSS variables |
-| Componentes | Radix UI (Dialog, Popover, Tabs, Tooltip, Toast, DropdownMenu) |
+| Componentes | componentes próprios acessíveis (foco, aria, teclado), documentados no Storybook |
 | Design system | Storybook |
 | Rotas | React Router |
 | Tipos da API | `openapi-typescript` a partir de `packages/contracts/openapi.json` |

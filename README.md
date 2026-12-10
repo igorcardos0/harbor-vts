@@ -3,7 +3,12 @@
 Real-time maritime traffic monitoring, in the style of a VTS (Vessel Traffic Service) console.
 Ingests AIS data, processes it through Kafka, stores it in PostgreSQL/PostGIS and shows vessels, alerts and playback on a web map.
 
-> 🚧 Em construção. Veja o progresso em [`docs/ROADMAP.md`](docs/ROADMAP.md).
+[![CI](https://github.com/igorcardos0/harbor-vts/actions/workflows/ci.yml/badge.svg)](https://github.com/igorcardos0/harbor-vts/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
+![React 19](https://img.shields.io/badge/react-19-61DAFB?logo=react&logoColor=black)
+![Kafka](https://img.shields.io/badge/kafka-3.9-231F20?logo=apachekafka)
+![PostGIS](https://img.shields.io/badge/postgis-16--3.4-336791?logo=postgresql&logoColor=white)
 
 **Live demo:** https://harbor-vts.vercel.app (click **Continue as guest**, no account needed; read-only, two-hour session). Simulated traffic of the Port of Santos. The front end runs on Vercel; the API and the WebSocket run on a VPS behind Caddy (HTTPS).
 
@@ -11,13 +16,17 @@ Ingests AIS data, processes it through Kafka, stores it in PostgreSQL/PostGIS an
 
 Live map with the simulated traffic of the Port of Santos, a collision alert, the vessel panel and the playback of the last minutes.
 
+**Contents:** [Features](#features) · [Architecture](#architecture) · [Stack](#stack) · [Running locally](#running-locally) · [Production deploy](#production-deploy) · [Testing](#testing) · [Performance](#performance) · [Project layout](#project-layout) · [Documentation](#documentation) · [Security](#security) · [Data and credits](#data-and-credits) · [License](#license)
+
 ## Features
 - Live map with hundreds or thousands of vessels (MapLibre + deck.gl, WebGL)
 - AIS ingestion from AISStream or a built-in vessel simulator
 - Kafka pipeline with idempotent consumers, retries and dead-letter topic
 - Alerts: zone entry, speed limit, collision risk (CPA/TCPA)
 - Track playback over the last 24h
-- Role-based access (viewer, operator, admin)
+- Role-based access (viewer, operator, admin) and a one-click, read-only guest visit
+- Observability: structured JSON logs, `/health`, Prometheus metrics on every service
+- Production images, HTTPS and a split deploy (front end on Vercel, back end on a VPS)
 
 ## Architecture
 ```mermaid
@@ -37,13 +46,32 @@ flowchart LR
 ```
 
 ## Stack
-Python 3.12 · FastAPI · asyncio · aiokafka · Kafka · PostgreSQL 16 + PostGIS · SQLAlchemy 2 · Alembic · React · TypeScript · Vite · MapLibre GL · deck.gl · TanStack Query · Jotai · Tailwind · Radix · Storybook · pytest · Vitest · Playwright · k6 · Docker · GitHub Actions
+
+| Layer | Technology | Used for |
+|---|---|---|
+| Back end | Python 3.12, `uv` workspace | all services and the API |
+| | FastAPI, Uvicorn, asyncio | REST + WebSocket API |
+| | aiokafka, Apache Kafka 3.9 (KRaft) | event pipeline, retries, dead-letter topic |
+| | SQLAlchemy 2 (async), asyncpg, Alembic | database access and versioned migrations |
+| | Pydantic v2, jsonschema | settings and event contracts |
+| | PyJWT, argon2-cffi | stateless auth and password hashing |
+| | Shapely, tenacity, structlog, prometheus-client | geometry, retries, JSON logs, metrics |
+| Data | PostgreSQL 16 + PostGIS 3.4 | positions (partitioned, BRIN), last position (GiST), zones, alerts |
+| Front end | React 19, TypeScript (strict), Vite | single-page console |
+| | MapLibre GL, deck.gl, terra-draw | map, WebGL vessel layers, zone drawing |
+| | TanStack Query, Jotai, React Router | server state, local state, routing |
+| | Tailwind CSS 4, Storybook | styling and the component catalog |
+| Quality | pytest, testcontainers, Vitest, Testing Library, Playwright, k6 | unit, integration, E2E and load tests |
+| | ruff, mypy, ESLint, Prettier | lint, types, format |
+| Infra | Docker Compose, Caddy 2, GitHub Actions, Prometheus, Vercel, Hetzner VPS | local stack, HTTPS, CI, metrics, hosting |
+
+Every dependency, its version range and why it was chosen: [`docs/STACK.md`](docs/STACK.md).
 
 ## Running locally
 
 Requirements: Docker with Compose, [uv](https://docs.astral.sh/uv/), Node 22+ and pnpm.
 
-Current state (milestone M6): AIS source → Kafka → processor → PostgreSQL/PostGIS → REST + WebSocket API → live map in the browser, plus the alert engine (collision risk by CPA/TCPA, restricted zones, speed limit, AIS lost), an alerts panel with toasts and CPA lines on the map, acknowledge for operators and zone drawing for admins. Playback (replay of the last 15 min to 2 h at 1x/10x/60x, with a draggable timeline) is at `/playback`.
+Status: milestones M0 to M8 are done (see the [roadmap](docs/ROADMAP.md)). AIS source → Kafka → processor → PostgreSQL/PostGIS → REST + WebSocket API → live map in the browser, plus the alert engine (collision risk by CPA/TCPA, restricted zones, speed limit, AIS lost), an alerts panel with toasts and CPA lines on the map, acknowledge for operators and zone drawing for admins. Playback (replay of the last 15 min to 2 h at 1x/10x/60x, with a draggable timeline) is at `/playback`. Observability, load tests and the production deploy are covered below.
 
 ![Operator console: live vessels around the Port of Santos](docs/img/console.jpg)
 
@@ -114,9 +142,6 @@ The geography of the Port of Santos is approximate and not for navigation.
 
 Kafka is reachable from the host at `localhost:9094` and from other containers at `kafka:9092`.
 
-## Technical decisions
-See [`docs/adr`](docs/adr).
-
 ## Performance
 
 Measured on a development machine (WSL2, Docker, everything on one host), single processor instance.
@@ -134,5 +159,64 @@ Measured on a development machine (WSL2, Docker, everything on one host), single
 
 Query plans and the two index problems they exposed: [`docs/perf/consultas.md`](docs/perf/consultas.md).
 
+## Production deploy
+
+The live demo is split in two on purpose:
+
+```mermaid
+flowchart LR
+  U[Browser] -->|static files| V[Vercel<br/>React build]
+  U -->|REST /api, WebSocket /ws<br/>HTTPS, CORS| C[Caddy on a VPS]
+  C --> API[api] --> K[(Kafka)] & DB[(PostGIS)]
+```
+
+- **Front end** on Vercel: `apps/web` is built with `VITE_API_URL` pointing at the API.
+- **Back end** on a Hetzner VPS: `make prod-up` runs `infra/docker-compose.prod.yml` (Kafka, PostGIS, migrations, API, processor, alert engine, simulator, Caddy). Only Caddy publishes ports (80/443); Caddy issues the HTTPS certificate by itself.
+- The WebSocket goes straight to the VPS, because Vercel rewrites do not proxy WebSocket upgrades.
+
+Step by step, environment variables and the rollback routine: [`docs/DEPLOY.md`](docs/DEPLOY.md).
+
+## Testing
+
+```bash
+make test        # Python (pytest + testcontainers) and web (Vitest)
+make e2e         # Playwright against the real stack with the simulator
+make lint        # ruff, mypy, ESLint, Prettier, tsc
+```
+
+About 400 Python tests (real PostGIS in containers, no database mocks), 111 web tests and 10 browser E2E tests that drive the whole pipeline. CI runs all three on every push. Strategy and the list of mandatory cases: [`docs/TESTES.md`](docs/TESTES.md).
+
+## Project layout
+
+```
+apps/api          FastAPI REST + WebSocket API
+apps/web          React console (map, alerts, playback)
+services/         ingestor (sources + simulator), processor, alert-engine
+packages/         contracts (JSON Schema events, OpenAPI) and py-common
+infra/            compose files, Dockerfiles, Caddy, Kafka topics, Prometheus, k6, seeds
+docs/             product, domain, architecture, ADRs, performance reports
+```
+
+## Documentation
+
+Index with reading order: [`docs/README.md`](docs/README.md). Highlights: [architecture](docs/ARQUITETURA.md), [events](docs/EVENTOS.md), [database](docs/BANCO-DE-DADOS.md), [API](docs/API.md), [domain glossary](docs/DOMINIO.md) and the [architecture decisions](docs/adr). The docs are written in Portuguese; code, commits and this README are in English.
+
+## Security
+
+Passwords use argon2, tokens are short-lived JWTs, login and guest endpoints are rate limited, the API only accepts the configured CORS origins, and containers run as a non-root user. Secrets live in `.env` and are never committed. Reporting a problem: [`SECURITY.md`](SECURITY.md).
+
 ## Data and credits
-The simulated routes follow the real estuary of the Port of Santos. Land and water outlines come from OpenStreetMap (© OpenStreetMap contributors, ODbL) and are used only in a test that checks that no simulated vessel sails over land. Basemap tiles: CARTO / OpenStreetMap. Nautical marks: OpenSeaMap.
+
+| Data | Source | License / terms |
+|---|---|---|
+| Land and water outlines (used in a test that keeps simulated vessels off land) | OpenStreetMap contributors | ODbL 1.0 |
+| Basemap tiles | CARTO, OpenStreetMap | CARTO basemap terms, ODbL |
+| Nautical marks | OpenSeaMap | ODbL |
+| Live AIS traffic, Gulf of Finland (`AIS_SOURCE=digitraffic`) | Fintraffic / digitraffic.fi | CC BY 4.0 |
+| AIS client (`AIS_SOURCE=aisstream`) | AISStream.io | service ends on 2026-12-31; only tested against a fake server |
+
+The simulated traffic and the geography of the Port of Santos are approximate and **not for navigation**. This is a portfolio project, not a certified VTS system.
+
+## License
+
+[MIT](LICENSE) © 2026 Igor S. Cardoso.
